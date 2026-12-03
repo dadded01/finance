@@ -1112,8 +1112,9 @@ const monthKey = (y, m) => y + '-' + pad2(m + 1);          // m 0-based → "202
 const curMonthKey = () => { const d = new Date(); return monthKey(d.getFullYear(), d.getMonth()); };
 const keyAdd = (k, n) => { const y = +k.slice(0, 4), m = +k.slice(5, 7) - 1 + n; return monthKey(y + Math.floor(m / 12), ((m % 12) + 12) % 12); };
 const keyLabel = (k, short) => (short ? MESI_B : MESI)[+k.slice(5, 7) - 1] + (short ? '' : ' ' + k.slice(0, 4));
-function nowLocal() {
-  const d = new Date();
+// data e ora nel fuso del telefono, come "2026-12-03T23:06"; ms = un momento preciso (di default adesso)
+function nowLocal(ms) {
+  const d = ms ? new Date(ms) : new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 const catIcon = name => { const c = S.sp && S.sp.cats.find(x => x.name === name); return c ? c.icon : '•'; };
@@ -1435,7 +1436,7 @@ function openPending(force) {
   openForm('', true);
   const ok = p.cat && S.sp.cats.some(c => c.name === p.cat);
   Object.assign(S.form, {
-    a: fIn.format(p.a), c: S.sp.valute.includes(p.c) ? p.c : S.form.c, d: p.d, n: p.m || '',
+    a: fIn.format(p.a), c: S.sp.valute.includes(p.c) ? p.c : S.form.c, d: Number(p.t) > 0 ? nowLocal(Number(p.t)) : p.d, n: p.m || '',
     cat: ok ? p.cat : '', pid: p.p, hint: ok && p.m ? 'suggerita per «' + p.m + '»' : ''
   });
   renderForm();
