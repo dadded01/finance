@@ -965,15 +965,16 @@ function monthCalculated() {
 function bankCard() {
   const B = S.bank, st = B.st;
   const done = !!st && monthCalculated();
-  let h = `<section class="card"><div class="cardhead"><span>Saldi automatici</span>
+  let h = `<section class="card" id="bankcard"><div class="cardhead"><span>Saldi automatici</span>
     <button class="btn bkbtn" data-bankcalc ${B.busy || !st || done ? 'disabled' : ''}>${B.busy ? 'Un attimo…' : done ? 'Già calcolato' : 'Calcola'}</button></div>`;
   if (!st) {
     return h + `<div class="muted bknote">${B.err ? '<span class="neg">' + esc(B.err) + '</span>' : 'Carico…'}</div></section>`;
   }
   // valore già salvato: si mostra in grigio e Calcola non lo tocca; altrimenti il valore appena calcolato
-  const valCell = (sheet, c) => {
+  const valCell = (sheet, c, key) => {
     const sv = savedVal(sheet);
     if (sv !== null) return `<span class="num muted">${eur2(sv)}</span>`;
+    if (!c && B.waiting && B.waiting.has(key)) return '<span class="muted">…</span>';   // risposta non ancora arrivata
     return c && c.state === 'ok' ? `<span class="num">${eur2(c.eur)}</span>`
       : c && c.state === 'errore' ? '<span class="neg">errore</span>' : '';
   };
@@ -984,11 +985,11 @@ function bankCard() {
     else if (b.expired) { act = 'Rinnova'; warn = 'consenso scaduto'; }
     else if (b.days !== null && b.days <= 15) { act = 'Rinnova'; warn = 'scade tra ' + b.days + (b.days === 1 ? ' giorno' : ' giorni'); }
     const btn = act ? `<button class="bkact" data-bankconnect="${esc(b.key)}" ${B.busy ? 'disabled' : ''}>${act}</button>` : '';
-    return `<div class="bkrow"><div class="bkn">${esc(b.label)}${warn ? `<div class="bks warn">${warn}</div>` : ''}</div><div class="bkr">${valCell(b.sheet, c)}${btn}</div></div>`;
+    return `<div class="bkrow"><div class="bkn">${esc(b.label)}${warn ? `<div class="bks warn">${warn}</div>` : ''}</div><div class="bkr">${valCell(b.sheet, c, b.key)}${btn}</div></div>`;
   }).join('');
   h += MARKET_ROWS.map(m => {
     const c = B.calc && B.calc.banks.find(x => x.key === m.key);
-    return `<div class="bkrow"><div class="bkn">${m.label}</div><div class="bkr">${valCell(m.sheet, c)}</div></div>`;
+    return `<div class="bkrow"><div class="bkn">${m.label}</div><div class="bkr">${valCell(m.sheet, c, m.key)}</div></div>`;
   }).join('');
   if (done) h += `<div class="muted bknote">${MESI[S.month]} ${esc(S.data.year)} è già calcolato: i saldi salvati sul foglio non vengono sovrascritti. Se serve, correggili a mano.</div>`;
   else if (autoAccounts().some(a => a.months[S.month] !== null)) h += `<div class="muted bknote">I valori in grigio sono già salvati: Calcola compila solo quelli mancanti.</div>`;
@@ -997,44 +998,62 @@ function bankCard() {
   return h + '</section>';
 }
 
+// ridisegna solo la scheda dei saldi, senza toccare il resto della pagina (resti dove sei e non perdi il campo che stai scrivendo)
+function refreshBankCard() {
+  const el = $('bankcard');
+  if (el && S.view === 'input') el.outerHTML = bankCard();
+}
+
+/* Calcola: una richiesta separata per ogni banca e una per ETF e Bitcoin, tutte insieme.
+ * Ogni valore compare appena la sua banca risponde: una banca lenta (es. Fineco che non risponde)
+ * non fa più aspettare le altre. Si chiedono solo i conti del mese ancora vuoti. */
 async function bankCalc() {
   if (S.bank.busy || monthCalculated()) return;
   const year = S.data.year, month = S.month;   // il mese su cui hai premuto Calcola
   // conferma sempre: evita di calcolare per sbaglio un mese vecchio
   if (!confirm('Sei sicuro di voler calcolare i valori dei conti per il mese di ' + MESI[month] + ' ' + year + '?')) return;
-  S.bank.busy = true; S.bank.err = ''; render();
+  const B = S.bank;
+  const banks = (B.st || []).filter(b => b.connected && !b.expired && savedVal(b.sheet) === null);
+  const mkts = MARKET_ROWS.filter(m => savedVal(m.sheet) === null);
+  B.busy = true; B.err = '';
+  B.calc = { day: '', banks: [], err: '' };
+  B.waiting = new Set(banks.map(b => b.key).concat(mkts.map(m => m.key)));
+  render();
   const errs = [];
-  const res = await Promise.allSettled([call('bankCalcola'), call('mercatoCalcola', year)]);
-  const items = [];
-  let day = '';
-  if (res[0].status === 'fulfilled') { items.push(...res[0].value.banks); day = res[0].value.day; }
-  else errs.push('Banche: ' + ((res[0].reason && res[0].reason.message) || 'errore'));
-  if (res[1].status === 'fulfilled') { items.push(...res[1].value.items); day = day || res[1].value.day; }
-  else errs.push('ETF/Bitcoin: ' + ((res[1].reason && res[1].reason.message) || 'errore'));
-  let n = 0, kept = 0;
-  // se nel frattempo hai cambiato mese o anno, non si compila né si mostra nulla: i saldi di oggi andrebbero nel mese sbagliato
-  const same = S.data && S.data.year === year && S.month === month;
-  if (same) {
-    S.bank.calc = { day, banks: items, err: '' };
-    items.forEach(c => {
+  let n = 0, moved = false;
+  const same = () => S.data && S.data.year === year && S.month === month;
+  // un risultato appena arrivato: si mostra e si scrive nel suo campo (se nel frattempo non hai cambiato mese)
+  const arrive = (keys, items, err) => {
+    keys.forEach(k => B.waiting.delete(k));
+    if (!same()) { moved = true; return; }
+    if (err) errs.push(err);
+    (items || []).filter(c => keys.includes(c.key)).forEach(c => {
+      B.calc.banks.push(c);
+      if (c.state === 'errore') { errs.push(c.label + ': ' + (c.error || 'errore')); return; }
       if (c.state !== 'ok') return;
       const a = bySheet(c.sheet);
-      if (!a || a.locked[month]) return;
-      if (a.months[month] !== null) { kept++; return; }   // già salvato sul foglio: non si tocca
-      S.edits[a.row] = fIn.format(c.eur);
+      if (!a || a.locked[month] || a.months[month] !== null) return;   // già salvato sul foglio: non si tocca
+      const v = fIn.format(c.eur);
+      S.edits[a.row] = v;
+      const inp = document.querySelector(`input[data-in="${a.row}"]`);
+      if (inp && document.activeElement !== inp) inp.value = v;
       n++;
     });
-  }
-  // gli errori contano solo per le righe ancora da compilare
-  if (same) {
-    items.filter(c => c.state === 'errore' && savedVal(c.sheet) === null).forEach(c => errs.push(c.label + ': ' + (c.error || 'errore')));
-    S.bank.calc.err = errs.join(' · ');
-  }
-  toast(!same ? 'Mese cambiato: nessun saldo compilato'
-    : (n ? n + (n === 1 ? ' saldo compilato' : ' saldi compilati') + ' · controlla e salva' : 'Nessun saldo compilato')
-      + (kept ? ' · ' + kept + ' già salvati lasciati com\'erano' : ''));
+    B.calc.err = errs.join(' · ');
+    if (S.view === 'input') { refreshBankCard(); live(); }
+  };
+  const jobs = banks.map(b => call('bankCalcola', b.key).then(
+    r => { B.calc.day = B.calc.day || r.day; arrive([b.key], r.banks); },
+    e => arrive([b.key], null, b.label + ': ' + ((e && e.message) || 'errore'))));
+  if (mkts.length) jobs.push(call('mercatoCalcola', year).then(
+    r => arrive(mkts.map(m => m.key), r.items),
+    e => arrive(mkts.map(m => m.key), null, 'ETF/Bitcoin: ' + ((e && e.message) || 'errore'))));
+  await Promise.all(jobs);
+  B.waiting = null;
+  toast(moved && !n ? 'Mese cambiato: nessun saldo compilato'
+    : n ? n + (n === 1 ? ' saldo compilato' : ' saldi compilati') + ' · controlla e salva' : 'Nessun saldo compilato');
   loadBank();
-  S.bank.busy = false;
+  B.busy = false;
   if (S.view === 'input') render();
 }
 
