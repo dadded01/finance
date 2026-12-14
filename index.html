@@ -563,7 +563,13 @@ function jwtPayload(t) {
 }
 
 // butta le modifiche non salvate e, con loro, i saldi calcolati (sono di oggi: non vanno mostrati in altri mesi)
-function dropEdits() { S.edits = {}; S.bank.calc = null; }
+function dropEdits() { S.edits = {}; S.bank.calc = null; stopCalc(); }
+// interrompe un Calcola in corso (es. sei uscito da Inserisci): le risposte che arrivano dopo vengono ignorate
+function stopCalc() {
+  const B = S.bank;
+  if (!B.run) return;
+  B.run = 0; B.busy = false; B.waiting = null;
+}
 
 // silent: aggiornamento in sottofondo quando torni nell'app dopo un po' (niente "Carico…", resti sul mese che guardavi).
 // Ogni caricamento ha un numero: se nel frattempo ne è partito un altro (es. hai cambiato anno), quello vecchio si scarta.
@@ -1015,6 +1021,8 @@ async function bankCalc() {
   const B = S.bank;
   const banks = (B.st || []).filter(b => b.connected && !b.expired && savedVal(b.sheet) === null);
   const mkts = MARKET_ROWS.filter(m => savedVal(m.sheet) === null);
+  const run = B.run = Date.now();   // questo Calcola: se viene interrotto, le sue risposte non contano più
+  B.runAt = run;
   B.busy = true; B.err = '';
   B.calc = { day: '', banks: [], err: '' };
   B.waiting = new Set(banks.map(b => b.key).concat(mkts.map(m => m.key)));
@@ -1024,6 +1032,7 @@ async function bankCalc() {
   const same = () => S.data && S.data.year === year && S.month === month;
   // un risultato appena arrivato: si mostra e si scrive nel suo campo (se nel frattempo non hai cambiato mese)
   const arrive = (keys, items, err) => {
+    if (B.run !== run || !B.calc || !B.waiting) return;   // Calcola interrotto: risposta ignorata
     keys.forEach(k => B.waiting.delete(k));
     if (!same()) { moved = true; return; }
     if (err) errs.push(err);
@@ -1043,12 +1052,15 @@ async function bankCalc() {
     if (S.view === 'input') { refreshBankCard(); live(); }
   };
   const jobs = banks.map(b => call('bankCalcola', b.key).then(
-    r => { B.calc.day = B.calc.day || r.day; arrive([b.key], r.banks); },
+    r => arrive([b.key], r.banks),
     e => arrive([b.key], null, b.label + ': ' + ((e && e.message) || 'errore'))));
   if (mkts.length) jobs.push(call('mercatoCalcola', year).then(
     r => arrive(mkts.map(m => m.key), r.items),
     e => arrive(mkts.map(m => m.key), null, 'ETF/Bitcoin: ' + ((e && e.message) || 'errore'))));
-  await Promise.all(jobs);
+  // ogni risposta è gestita a parte: un errore in una non lascia mai l'app bloccata su "Un attimo…"
+  await Promise.allSettled(jobs.map(j => j.catch(() => {})));
+  if (B.run !== run) return;   // interrotto nel frattempo
+  B.run = 0;
   B.waiting = null;
   toast(moved && !n ? 'Mese cambiato: nessun saldo compilato'
     : n ? n + (n === 1 ? ' saldo compilato' : ' saldi compilati') + ' · controlla e salva' : 'Nessun saldo compilato');
@@ -1516,6 +1528,8 @@ async function refreshSpese() {
 // ritorno nell'app (o rete tornata): riprova ciò che non era riuscito e aggiorna i dati vecchi
 function onForeground() {
   if (!getSess() || S.view === 'login') return;
+  // Calcola rimasto appeso mentre l'app era chiusa (iOS può fermare le richieste in sottofondo): si sblocca
+  if (S.bank.run && Date.now() - (S.bank.runAt || 0) > 150000) { stopCalc(); if (S.view === 'input') render(); }
   if (!S.sp) { if (S.spErr && !S.spLoading) { S.spErr = null; loadSpese(); } }
   else refreshSpese();
   if (!S.data) { if (S.dataErr) { S.dataErr = null; load(); } }
@@ -2082,17 +2096,3 @@ async function checkUpdate() {
     if (S.form || S.saving || S.fSaving || S.pend || S.delBusy || (S.bank && S.bank.busy) || (S.view === 'input' && hasUserEdits())) { updAt = 0; return; }
     // al massimo un ricaricamento al minuto: se qualcosa va storto non entra mai in un giro infinito
     let last = 0;
-    try { last = Number(sessionStorage.getItem('finanze_upd')) || 0; sessionStorage.setItem('finanze_upd', String(Date.now())); } catch (e) { /* niente */ }
-    if (Date.now() - last < 60000) return;
-    try { sessionStorage.setItem('finanze_updated', '1'); } catch (e) { /* niente */ }
-    location.reload();
-  } catch (e) { /* senza rete: si riprova alla prossima apertura */ }
-}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
-
-start();
-checkUpdate();
-try {
-  if (sessionStorage.getItem('finanze_updated')) { sessionStorage.removeItem('finanze_updated'); setTimeout(() => toast('App aggiornata'), 600); }
-} catch (e) { /* niente */ }
-</script>
