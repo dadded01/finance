@@ -2096,3 +2096,17 @@ async function checkUpdate() {
     if (S.form || S.saving || S.fSaving || S.pend || S.delBusy || (S.bank && S.bank.busy) || (S.view === 'input' && hasUserEdits())) { updAt = 0; return; }
     // al massimo un ricaricamento al minuto: se qualcosa va storto non entra mai in un giro infinito
     let last = 0;
+    try { last = Number(sessionStorage.getItem('finanze_upd')) || 0; sessionStorage.setItem('finanze_upd', String(Date.now())); } catch (e) { /* niente */ }
+    if (Date.now() - last < 60000) return;
+    try { sessionStorage.setItem('finanze_updated', '1'); } catch (e) { /* niente */ }
+    location.reload();
+  } catch (e) { /* senza rete: si riprova alla prossima apertura */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+
+start();
+checkUpdate();
+try {
+  if (sessionStorage.getItem('finanze_updated')) { sessionStorage.removeItem('finanze_updated'); setTimeout(() => toast('App aggiornata'), 600); }
+} catch (e) { /* niente */ }
+</script>
