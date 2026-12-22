@@ -839,7 +839,7 @@ function renderHome() {
   // composizione: segue il mese toccato sul grafico (vedi showComp)
   h += `<section class="card" id="comp"><div class="cardhead"><span>Composizione</span><span class="muted" style="font-weight:400;font-size:13px" id="compm"></span></div>`;
   H.cats.forEach((c, i) => {
-    h += `<div class="cat">
+    h += `<div class="cat" id="cc${i}">
       <div class="catrow"><span class="catname">${esc(nome(c))}</span><span class="num" id="cv${i}"></span></div>
       <div class="catsub num"><span id="cp${i}"></span><span id="cd${i}"></span></div>
       <div class="bar"><i id="cb${i}"></i></div>
@@ -857,6 +857,7 @@ function showComp(gi) {
   H.cats.forEach((c, i) => {
     const v = r.values[i] || 0;
     const dv = pr ? v - (pr.values[i] || 0) : null;
+    $('cc' + i).hidden = !v;   // categoria senza soldi in quel mese: non si mostra
     $('cv' + i).textContent = eur(v);
     $('cp' + i).textContent = fPct.format(r.total ? v / r.total : 0) + ' del totale';
     $('cd' + i).className = dv === null ? '' : cls(dv);
@@ -980,8 +981,11 @@ function renderInput() {
   if (!d.years.includes(cy)) h += `<div class="note">Nel foglio manca la scheda ${cy}: finché non c'è, l'app resta sul ${esc(d.year)}.</div>`;
 
   d.blocks.forEach((b, bi) => {
+    // un conto a formula che in questo mese vale 0 (o non c'è ancora) non si può compilare: niente riga
+    const rows = b.accounts.filter(a => !a.locked[m] || a.months[m]);
+    if (!rows.length) return;
     h += `<section class="card"><div class="cardhead"><span>${esc(nome(b.name))}</span><span class="btot num" id="bt${bi}"></span></div>`;
-    h += b.accounts.map(rowHtml).join('');
+    h += rows.map(rowHtml).join('');
     h += '</section>';
   });
   return h;
