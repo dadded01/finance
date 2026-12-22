@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!-- la pagina può parlare solo con lo script del foglio: anche se un giorno finisse qui del codice estraneo,
+     non potrebbe caricare altro né mandare i dati a siti diversi da Google -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://*.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Finanze</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +17,18 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" type="image/png" href="icona-192.png">
+<script>
+// se il resto della pagina non parte (es. file caricato a metà su GitHub) non si resta fermi su "Carico…"
+setTimeout(function () {
+  var a = document.getElementById('app');
+  if (window.FIN_OK || !a) return;
+  a.innerHTML = '<div class="state err">L\'app non si è caricata per intero.<br><br><button class="btn" id="reboot">Ricarica</button></div>';
+  document.getElementById('reboot').onclick = function () {
+    Promise.all([window.caches ? caches.delete('finanze-app') : 0, fetch('./', { cache: 'reload' })])
+      .catch(function () {}).then(function () { location.reload(); });
+  };
+}, 8000);
+</script>
 <style>
   :root {
     color-scheme: light dark;
@@ -64,6 +79,7 @@
   }
   body.lock { overflow: hidden; }
   button, input, select { font: inherit; color: inherit; }
+  button { touch-action: manipulation; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
   .num { font-variant-numeric: tabular-nums; }
   .pos { color: var(--pos); } .neg { color: var(--neg); } .muted { color: var(--muted); }
@@ -377,6 +393,22 @@
     transition: transform .25s, opacity .25s;
   }
   .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  /* righina che scorre in alto mentre i dati si aggiornano in sottofondo */
+  #sync { position: fixed; top: var(--top); left: 0; right: 0; height: 2px; z-index: 12; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  #sync.on { opacity: 1; transition-delay: .35s; }
+  #sync i { display: block; width: 35%; height: 100%; border-radius: 2px; background: var(--accent); transform: translateX(-100%); }
+  #sync.on i { animation: syncbar 1.1s ease-in-out infinite; }
+  @keyframes syncbar { to { transform: translateX(290%); } }
+  /* avviso: dati non aggiornati o spese ancora da inviare */
+  .note { display: block; width: 100%; text-align: left; border: 0; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; background: var(--chip); color: var(--text); font-size: 13.5px; }
+  .note b { color: var(--accent); font-weight: 650; }
+  .wait { color: var(--warn); }
+  /* passaggio da una pagina all'altra */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes sheetIn { from { opacity: 0; } to { opacity: 1; } }
+  .fade-in { animation: fadeIn .18s ease-out; }
+  .sheet { animation: sheetIn .14s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .fade-in, .sheet, #sync.on i { animation: none; } }
   .state { text-align: center; color: var(--muted); padding: 60px 20px; }
   .state.err { color: var(--neg); }
 </style>
@@ -384,6 +416,7 @@
 <body class="vstart">
   <main id="scroller"><div class="wrap" id="app"><div class="state">Carico…</div></div></main>
   <div id="topcover"></div>
+  <div id="sync"><i></i></div>
   <div id="bottomfade"></div>
   <button class="floatpill" id="floatpill" aria-label="Indietro"></button>
   <div id="savebar" class="savebar" hidden>
@@ -409,7 +442,7 @@
   </nav>
   <div class="sheet" id="form" hidden></div>
   <div class="undo" id="undo" hidden><span>Spesa eliminata</span><button id="undobtn">Annulla</button></div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
   <div id="probe" style="position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)"></div>
 
 <script>
@@ -429,10 +462,14 @@ const NOMI = { 'LIQUIDITY': 'Liquidità', 'STOCKS': 'Azioni', 'INV SICURI': 'Inv
                'INVESTIMENTI SICURI': 'Investimenti sicuri', 'BONDS': 'Investimenti sicuri', 'CRYPTO': 'Crypto' };
 
 const S = { pendSeen: new Set(), spAt: 0, data: null, dataErr: null, view: 'start', hidden: true, month: 0, hMonth: 0, edits: {}, range: 12, saving: false,
-            sp: null, spErr: null, spLoading: false, spMonth: '', spTab: 'main', spCat: null, lastCur: 'DKK', form: null, fSaving: false,
-            loginMsg: '', ret: '',
-            bank: { st: null, calc: null, busy: false, loading: false, err: '' }, bankCb: null };
+            sp: null, spErr: null, spLoading: false, spMonth: '', spTab: 'main', spCat: null, lastCur: 'DKK', form: null, spFresh: false,
+            loginMsg: '', ret: '', typed: {}, years: {}, stale: false, staleErr: '', spNote: '', outErr: '', later: new Set(), anim: '',
+            bank: { st: null, at: 0, stErr: '', calc: null, busy: false, loading: false, err: '' }, bankCb: null };
 const $ = id => document.getElementById(id);
+const IC = {
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
+};
 
 /* ---------- formattazione ---------- */
 const fEur0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -456,19 +493,25 @@ function money(n, c) {
   return fCur[c] ? fCur[c].format(n || 0) : fIn.format(n || 0) + (c ? ' ' + esc(c) : '');
 }
 const signed = (n, f) => S.hidden ? f(0) : (n > 0 ? '+' : n < 0 ? '−' : '') + f(Math.abs(n));
+// le percentuali restano visibili anche con gli importi nascosti
+const signedPct = p => (p > 0 ? '+' : p < 0 ? '−' : '') + fPct.format(Math.abs(p));
 const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'muted';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nome = s => NOMI[String(s).trim().toUpperCase()] || (s.charAt(0) + s.slice(1).toLowerCase());
 
-// accetta "1832,76", "1.832,76", "1832.76", "1.832" (migliaia), "€ 1 832"
+// accetta "1832,76", "1.832,76", "1,832.76", "1832.76", "1.832" (migliaia), "€ 1 832"
 function parseNum(s) {
   s = String(s).replace(/[\s€]/g, '');
   if (!s) return null;
-  if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const c = s.lastIndexOf(','), p = s.lastIndexOf('.');
+  if (c >= 0 && p > c) s = s.replace(/,/g, '');                       // 1,234.50
+  else if (c >= 0) s = s.replace(/\./g, '').replace(',', '.');        // 1.234,50
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');  // 1.234
   const n = Number(s);
   return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
 }
+// importo scritto da un pagamento: "82.13 kr.", "$1,234.50", "-82,13" → 82.13, 1234.5, 82.13
+const parsePay = raw => Math.abs(parseNum(String(raw).replace(/[^\d,.\-]/g, '').replace(/^[^\d\-]+|\D+$/g, '')));
 
 function labelMese(lbl, short) {
   const m = /^(\d{1,2})\/(\d{2,4})$/.exec(String(lbl).trim());
@@ -480,38 +523,80 @@ function labelMese(lbl, short) {
 /* ---------- server: Apps Script come API ---------- */
 const SESS_KEY = 'finanze_sess';
 const getSess = () => { try { return localStorage.getItem(SESS_KEY) || ''; } catch (e) { return ''; } };
-const setSess = v => { try { if (v) localStorage.setItem(SESS_KEY, v); else localStorage.removeItem(SESS_KEY); } catch (e) { /* niente */ } };
+const setSess = v => { try { if (v) localStorage.setItem(SESS_KEY, v); else localStorage.removeItem(SESS_KEY); } catch (e) { /* niente */ } if (!v) cacheClear(); };
+
+/* ---------- copia dei dati sul telefono ----------
+ * L'ultima lettura del foglio resta nella memoria dell'app: all'apertura si vede subito quella e intanto si
+ * scarica quella nuova (Google ci mette 2-3 secondi). Si cancella da sola quando l'accesso scade o viene revocato.
+ * Con CACHE_DAYS = 0 non si salva niente e si torna ad aspettare il foglio a ogni apertura. */
+const CACHE_DAYS = 30, CACHE_KEY = 'finanze_cache';
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+let cacheT = 0;
+function cacheSave() { clearTimeout(cacheT); cacheT = setTimeout(cacheNow, 700); }
+function cacheNow() {
+  clearTimeout(cacheT);
+  if (!CACHE_DAYS || !getSess()) return;
+  // si tiene solo l'anno che l'app apre da sola (quello in corso, o l'ultimo che c'è)
+  const ys = S.data ? S.data.years : [], cy = String(new Date().getFullYear());
+  const main = S.years[ys.includes(cy) ? cy : ys[ys.length - 1]];
+  if (main || S.sp) lsSet(CACHE_KEY, { v: 1, t: Date.now(), data: main || null, dt: S.dataAt || 0, sp: S.sp, st: S.spAt || 0 });
+}
+function cacheClear() {
+  clearTimeout(cacheT); lsSet(CACHE_KEY, null);
+  S.data = null; S.sp = null; S.years = {}; S.spFresh = false; S.stale = false;
+}
+function cacheLoad() {
+  const C = CACHE_DAYS ? lsGet(CACHE_KEY) : null;
+  if (!C || C.v !== 1 || Date.now() - C.t > CACHE_DAYS * 864e5) return;
+  try {
+    if (C.data) { setData(C.data); S.stale = true; S.dataAt = C.dt; }
+    if (C.sp) { S.sp = applyOut(C.sp); S.spAt = C.st; setLastCur(); }
+  } catch (e) { cacheClear(); }   // copia rovinata: si riparte dal foglio
+}
+// righina in alto finché c'è almeno una lettura del foglio in corso
+let nSync = 0;
+function sync(n) { nSync += n; $('sync').classList.toggle('on', nSync > 0); }
 
 // tempo massimo di attesa: con una rete che non risponde l'app non resta bloccata su "Carico…" o "Salvo…"
 const SLOW = ['bankCalcola', 'mercatoCalcola', 'bankStart', 'bankComplete'];
+// letture: se la rete ha un singhiozzo (o Google risponde con una pagina d'errore) si riprova una volta da soli
+const READS = ['getData', 'getSpese', 'bankStatus'];
 async function call(fn, ...args) {
-  return callOpt(fn, args, {});
+  try {
+    return await callOpt(fn, args, {});
+  } catch (e) {
+    if (!e.net || e.slow || !READS.includes(fn) || navigator.onLine === false) throw e;
+    await new Promise(r => setTimeout(r, 900));
+    return callOpt(fn, args, {});
+  }
+}
+// errori: net = la richiesta non è arrivata o la risposta non è tornata, auth = accesso scaduto, altrimenti l'ha rifiutata lo script
+function netErr(e, msg) {
+  const slow = !!e && e.name === 'AbortError';
+  return Object.assign(new Error(slow ? 'Il foglio non risponde: controlla la connessione e riprova.' : msg), { net: true, slow });
 }
 // keepalive: la richiesta parte anche se l'app viene chiusa subito dopo (es. eliminazione in sospeso)
 async function callOpt(fn, args, opt) {
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ctl && setTimeout(() => ctl.abort(), SLOW.includes(fn) ? 120000 : 45000);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), SLOW.includes(fn) ? 120000 : 45000);
   let res, out;
   try {
     try {
       // text/plain: così il browser non fa la richiesta preliminare che Apps Script non gestisce
       res = await fetch(CONFIG.API_URL, {
-        method: 'POST', redirect: 'follow', keepalive: !!opt.keepalive, signal: ctl ? ctl.signal : undefined,
+        method: 'POST', redirect: 'follow', keepalive: !!opt.keepalive, signal: ctl.signal,
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ fn, args, sess: getSess() })
       });
-    } catch (e) {
-      throw new Error(e && e.name === 'AbortError' ? 'Il foglio non risponde: controlla la connessione e riprova.' : 'Nessuna connessione con il foglio.');
-    }
-    try { out = await res.json(); } catch (e) {
-      throw new Error(e && e.name === 'AbortError' ? 'Il foglio non risponde: controlla la connessione e riprova.' : 'Risposta non valida dal foglio: riprova tra poco.');
-    }
+    } catch (e) { throw netErr(e, 'Nessuna connessione con il foglio.'); }
+    try { out = await res.json(); } catch (e) { throw netErr(e, 'Risposta non valida dal foglio: riprova tra poco.'); }
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
   if (!out || !out.ok) {
-    if (out && out.auth) { setSess(''); showLogin(out.error); }
-    throw new Error((out && out.error) || 'Errore');
+    if (out && out.auth && fn !== 'login') { setSess(''); showLogin(out.error); }
+    throw Object.assign(new Error((out && out.error) || 'Errore'), { auth: !!(out && out.auth) });
   }
   return out.data;
 }
@@ -526,6 +611,7 @@ function renderLogin() {
     <div class="stitle">Finanze</div>
     <div class="muted">Accedi con il tuo account Google per vedere i tuoi dati.</div>
     ${S.loginMsg ? `<div class="neg" style="margin-top:6px">${esc(S.loginMsg)}</div>` : ''}
+    ${outbox.length ? `<div class="muted" style="margin-top:6px">${outbox.length === 1 ? 'Una modifica alle spese verrà inviata' : outbox.length + ' modifiche alle spese verranno inviate'} dopo l'accesso.</div>` : ''}
     <button class="gbtn" id="glogin">${G_ICON}Accedi con Google</button>
   </div>`;
 }
@@ -563,7 +649,7 @@ function jwtPayload(t) {
 }
 
 // butta le modifiche non salvate e, con loro, i saldi calcolati (sono di oggi: non vanno mostrati in altri mesi)
-function dropEdits() { S.edits = {}; S.bank.calc = null; stopCalc(); }
+function dropEdits() { S.edits = {}; S.typed = {}; S.bank.calc = null; stopCalc(); }
 // interrompe un Calcola in corso (es. sei uscito da Inserisci): le risposte che arrivano dopo vengono ignorate
 function stopCalc() {
   const B = S.bank;
@@ -571,33 +657,53 @@ function stopCalc() {
   B.run = 0; B.busy = false; B.waiting = null;
 }
 
-// silent: aggiornamento in sottofondo quando torni nell'app dopo un po' (niente "Carico…", resti sul mese che guardavi).
-// Ogni caricamento ha un numero: se nel frattempo ne è partito un altro (es. hai cambiato anno), quello vecchio si scarta.
+function setData(d) {
+  const keep = S.data && S.data.year === d.year;   // stesso anno: resti sul mese che stavi guardando
+  S.data = d; S.years[d.year] = d;
+  if (!keep) { dropEdits(); S.month = defaultMonth(); S.hMonth = lastDataMonth(); }
+}
+// stai scrivendo in Inserisci (o c'è un salvataggio/Calcola in corso): un aggiornamento in sottofondo non deve toccare la pagina
+const inputBusy = () => S.saving || (S.view === 'input' && !!S.data && !S.stale && (hasUserEdits() || S.bank.busy || !!(document.activeElement && document.activeElement.dataset.in)));
+
+// silent: aggiornamento in sottofondo (niente "Carico…"). Ogni caricamento ha un numero: se nel frattempo ne è partito
+// un altro (es. hai cambiato anno), quello vecchio si scarta. S.stale = si sta guardando la copia salvata, non ancora
+// confermata dal foglio: va bene per guardare, mentre Inserisci aspetta i dati veri.
 async function load(year, silent) {
   const seq = S.loadSeq = (S.loadSeq || 0) + 1;
-  if (isNet() && !silent) $('app').innerHTML = topbar('Patrimonio') + '<div class="state">Carico i dati…</div>';
+  if (!silent) {
+    if (year && S.years[year]) { setData(S.years[year]); S.stale = true; S.staleErr = ''; render(); }   // anno già visto: subito
+    else if (isNet()) $('app').innerHTML = topbar('Patrimonio') + '<div class="state">Carico i dati…</div>';
+  }
+  sync(1);
   try {
     const d = await call('getData', year || null);
-    if (seq !== S.loadSeq) return;
-    // durante l'attesa hai iniziato a scrivere valori: l'aggiornamento in sottofondo non li tocca
-    if (silent && (S.view === 'input' || S.saving)) return;
-    const keep = silent && S.data && S.data.year === d.year;
-    S.data = d; S.dataAt = Date.now(); S.dataErr = null;
-    if (!keep) { dropEdits(); S.month = defaultMonth(); S.hMonth = lastDataMonth(); }
-    if (silent) S.bank.st = null;   // stato dei collegamenti alle banche riletto alla prossima visita di Inserisci
+    if (seq !== S.loadSeq || inputBusy()) return;
+    const redo = !S.data || S.staleErr || S.dataErr || (S.stale && S.view === 'input') || (!silent && !S.stale) || JSON.stringify(d) !== JSON.stringify(S.data);
+    S.dataErr = null; S.staleErr = ''; S.stale = false; S.dataAt = Date.now();
+    setData(d);
+    cacheSave();
+    if (redo && S.view !== 'spese' && S.view !== 'login') render();
   } catch (e) {
-    if (seq !== S.loadSeq || silent) return;
-    S.dataErr = e.message || String(e);
+    if (seq !== S.loadSeq || e.auth) return;
+    const msg = e.message || String(e);
+    if (!S.data) S.dataErr = msg;
+    else if (S.stale) S.staleErr = msg;
+    else if (silent) return;
+    else toast('Errore: ' + msg);
+    if (S.view !== 'spese' && S.view !== 'login') render();
+  } finally {
+    sync(-1);
   }
-  if (S.view !== 'spese') render();
 }
 
 /* ---------- logica conti ---------- */
 const accounts = () => S.data.blocks.flatMap(b => b.accounts);
 
+// primo mese ancora vuoto, ma mai oltre il mese in corso
 function defaultMonth() {
-  for (let m = 0; m < 12; m++) if (!monthHasData(m)) return m;
-  return 11;
+  const now = new Date(), cap = S.data.year === String(now.getFullYear()) ? now.getMonth() : 11;
+  for (let m = 0; m < cap; m++) if (!monthHasData(m)) return m;
+  return cap;
 }
 
 function lastKnown(a, m) {
@@ -631,7 +737,7 @@ function changes() {
     if (a.locked[S.month] || !(a.row in S.edits)) return;
     const v = parseNum(S.edits[a.row]);
     if (isNaN(v)) { invalid++; return; }
-    if (v !== a.months[S.month]) out.push({ row: a.row, value: v });
+    if (v !== a.months[S.month]) out.push({ row: a.row, name: a.name, value: v });
   });
   return { list: out, invalid };
 }
@@ -643,10 +749,17 @@ const eyeBtn = () => `<button class="eye" data-eye aria-label="${S.hidden ? 'Mos
   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>`;
 const topbar = title => `<div class="trow"><button class="homepill" data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>${eyeBtn()}</div><div class="bigt">${title}</div>`;
 // pagine interne delle spese: stesso stile, ma il pulsante torna alla pagina Spese
-const subbar = (title, back = 'main', backLbl = 'Spese') => `<div class="trow"><button class="homepill back" data-sptab="${back}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>${backLbl}</button>${eyeBtn()}</div><div class="bigt">${title}</div>`;
+const subbar = (title, back = 'main', backLbl = 'Spese') => `<div class="trow"><button class="homepill back" data-sptab="${back}">${IC.left}${backLbl}</button>${eyeBtn()}</div><div class="bigt">${title}</div>`;
 
 function render() {
-  openRow = null;
+  paint();
+  const a = S.anim, el = $('app');
+  S.anim = '';
+  if (!a) return;
+  el.classList.remove('fade-in', 'in-prev', 'in-next'); void el.offsetWidth; el.classList.add(a);
+}
+function paint() {
+  openRow = null; S.spDirty = false;
   requestAnimationFrame(updateFloat);
   document.body.classList.toggle('hide', S.hidden);
   document.body.classList.toggle('vspese', S.view === 'spese');
@@ -656,7 +769,7 @@ function render() {
   document.body.classList.toggle('vstart', S.view === 'start' || S.view === 'login');
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === S.view));
   $('tabs').hidden = !isNet();
-  $('savebar').hidden = S.view !== 'input';
+  $('savebar').hidden = S.view !== 'input' || !S.data || S.stale;
   $('fab').hidden = S.view !== 'spese';
   if (S.view === 'login') { $('app').innerHTML = renderLogin(); return; }
   if (S.view === 'start') { $('app').innerHTML = renderStart(); return; }
@@ -674,10 +787,30 @@ function render() {
     $('app').innerHTML = topbar('Patrimonio') + (S.dataErr ? '<div class="state err">Errore: ' + esc(S.dataErr) + '<br><br><button class="btn" id="dataretry">Riprova</button></div>' : '<div class="state">Carico i dati…</div>');
     return;
   }
-  $('app').innerHTML = topbar('Patrimonio') + (S.view === 'home' ? renderHome() : S.view === 'history' ? renderHistory() : renderInput());
+  if (S.view === 'input' && S.stale) {   // per scrivere servono i dati veri del foglio, non la copia salvata
+    $('app').innerHTML = topbar('Patrimonio') + (S.staleErr ? '<div class="state err">' + esc(S.staleErr) + '<br><br><button class="btn" data-syncretry>Riprova</button></div>' : '<div class="state">Carico i dati…</div>');
+    return;
+  }
+  $('app').innerHTML = topbar('Patrimonio') + noteHtml(true) + (S.view === 'home' ? renderHome() : S.view === 'history' ? renderHistory() : renderInput());
   if (S.view === 'home') drawChart();
   else if (S.view === 'history') centerChip();
-  else { live(); centerChip(); if (!S.bank.st && !S.bank.loading) loadBank(); }
+  else {
+    live(); centerChip();
+    // stato dei collegamenti: riletto ogni 10 minuti; dopo un errore si aspetta che tocchi Riprova
+    if (!S.bank.stErr && Date.now() - S.bank.at > 600000) loadBank();
+  }
+}
+
+// avvisi in cima: modifiche alle spese non ancora arrivate al foglio, dati mostrati dalla copia salvata
+function noteHtml(net) {
+  let h = '';
+  const when = t => { const d = new Date(t); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' alle ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+  if (!net && S.outErr && outbox.length) {
+    h += `<button class="note" data-outretry>${outbox.length === 1 ? 'Una modifica non è ancora arrivata' : outbox.length + ' modifiche non sono ancora arrivate'} al foglio: ${esc(S.outErr)} <b>Riprova</b></button>`;
+  }
+  const old = net ? S.staleErr && S.dataAt : S.view === 'start' ? (S.staleErr && S.dataAt) || (S.spNote && S.spAt) : S.spNote && S.spAt;
+  if (old) h += `<button class="note" data-syncretry>Non riesco ad aggiornare: dati del ${when(old)}. <b>Riprova</b></button>`;
+  return h;
 }
 
 function renderHome() {
@@ -691,7 +824,7 @@ function renderHome() {
   let h = `<div class="hero">
     <div class="lbl">Patrimonio · ${esc(labelMese(last.label))}</div>
     <div class="big num">${eur(last.total)}</div>
-    ${prev ? `<div class="dl num ${cls(d)}">${signed(d, eur)} (${signed(p, x => fPct.format(x))}) <span class="muted" style="font-weight:400">vs mese prima</span></div>` : ''}
+    ${prev ? `<div class="dl num ${cls(d)}">${signed(d, eur)} (${signedPct(p)}) <span class="muted" style="font-weight:400">vs mese prima</span></div>` : ''}
   </div>`;
 
   h += `<section class="card">
@@ -769,6 +902,7 @@ function drawChart() {
     <rect x="0" y="0" width="${W}" height="${Hh}" fill="transparent" id="hit"/>`;
 
   const show = i => {
+    if (!svg.isConnected) return;   // nel frattempo hai cambiato pagina
     const r = rows[i], pr = i > 0 ? rows[i - 1] : null;
     $('cd').setAttribute('cx', pts[i][0]); $('cd').setAttribute('cy', pts[i][1]);
     $('cl').setAttribute('x1', pts[i][0]); $('cl').setAttribute('x2', pts[i][0]);
@@ -821,7 +955,7 @@ function renderHistory() {
   h += `<div class="hhead">
     <div class="lbl">${MESI[m]} ${d.year}</div>
     <div class="big num">${eur(tot)}</div>
-    ${pt ? `<div class="dl num ${cls(dt)}">${signed(dt, eur)} (${signed(dt / pt, x => fPct.format(x))}) <span class="muted" style="font-weight:400">vs mese prima</span></div>` : ''}
+    ${pt ? `<div class="dl num ${cls(dt)}">${signed(dt, eur)} (${signedPct(dt / pt)}) <span class="muted" style="font-weight:400">vs mese prima</span></div>` : ''}
   </div>`;
 
   d.blocks.forEach(b => {
@@ -842,6 +976,8 @@ function renderInput() {
       `<button class="chip ${i === m ? 'on' : ''} ${monthHasData(i) ? 'done' : ''}" data-m="${i}">${n}</button>`).join('')}</div>
   </div>
   <div class="monthhead"><h2>${MESI[m]} ${d.year}</h2><div class="sub num" id="mtot"></div></div>` + bankCard();
+  const cy = String(new Date().getFullYear());
+  if (!d.years.includes(cy)) h += `<div class="note">Nel foglio manca la scheda ${cy}: finché non c'è, l'app resta sul ${esc(d.year)}.</div>`;
 
   d.blocks.forEach((b, bi) => {
     h += `<section class="card"><div class="cardhead"><span>${esc(nome(b.name))}</span><span class="btot num" id="bt${bi}"></span></div>`;
@@ -920,12 +1056,16 @@ async function save() {
   if (!c.list.length || c.invalid) return;
   S.saving = true; live();
   try {
+    const sent = Object.assign({}, S.edits);
     const d = await call('saveMonth', S.data.year, S.month, c.list);
     S.loadSeq = (S.loadSeq || 0) + 1;   // un aggiornamento in sottofondo partito prima non sovrascrive questi dati
-    S.data = d; S.dataAt = Date.now();
-    S.edits = {};
+    S.years[d.year] = d;
+    if (S.data && S.data.year === d.year) S.data = d;
+    S.dataAt = Date.now(); cacheSave();
+    // resta da salvare solo ciò che hai cambiato mentre il salvataggio era in corso
+    Object.keys(sent).forEach(r => { if (S.edits[r] === sent[r]) { delete S.edits[r]; delete S.typed[r]; } });
     S.saving = false;
-    render();
+    if (inputBusy()) { refreshBankCard(); live(); } else render();
     toast('Salvato sul foglio');
   } catch (e) {
     S.saving = false; if (S.view === 'input') live();
@@ -935,16 +1075,17 @@ async function save() {
 
 /* ---------- saldi dalle banche (Enable Banking) ---------- */
 async function loadBank() {
-  if (S.bank.loading) return;
-  S.bank.loading = true;
+  const B = S.bank;
+  if (B.loading) return;
+  B.loading = true;
   try {
-    S.bank.st = await call('bankStatus');
-    S.bank.err = '';
+    B.st = await call('bankStatus');
+    B.at = Date.now(); B.stErr = '';
   } catch (e) {
-    S.bank.err = e.message || String(e);
+    B.stErr = e.message || String(e);
   }
-  S.bank.loading = false;
-  if (S.view === 'input') render();
+  B.loading = false;
+  refreshBankCard();   // solo la scheda: se stai scrivendo in un campo la tastiera non si chiude
 }
 
 // sheet = nome della riga nella scheda anno (uguale a MARKETS in Code.gs)
@@ -974,7 +1115,8 @@ function bankCard() {
   let h = `<section class="card" id="bankcard"><div class="cardhead"><span>Saldi automatici</span>
     <button class="btn bkbtn" data-bankcalc ${B.busy || !st || done ? 'disabled' : ''}>${B.busy ? 'Un attimo…' : done ? 'Già calcolato' : 'Calcola'}</button></div>`;
   if (!st) {
-    return h + `<div class="muted bknote">${B.err ? '<span class="neg">' + esc(B.err) + '</span>' : 'Carico…'}</div></section>`;
+    const er = [B.err, B.stErr].filter(Boolean).join(' · ');
+    return h + `<div class="muted bknote">${er ? '<span class="neg">' + esc(er) + '</span>' : 'Carico…'}</div>${B.stErr ? '<button class="bkact" data-bankretry style="margin-top:8px">Riprova</button>' : ''}</section>`;
   }
   // valore già salvato: si mostra in grigio e Calcola non lo tocca; altrimenti il valore appena calcolato
   const valCell = (sheet, c, key) => {
@@ -988,6 +1130,7 @@ function bankCard() {
     const c = B.calc && B.calc.banks.find(x => x.key === b.key);
     let act = '', warn = '';
     if (!b.connected) act = 'Collega';
+    else if (c && c.state === 'scaduta' && savedVal(b.sheet) === null) { act = 'Rinnova'; warn = 'la banca non accetta più il consenso'; }
     else if (b.expired) { act = 'Rinnova'; warn = 'consenso scaduto'; }
     else if (b.days !== null && b.days <= 15) { act = 'Rinnova'; warn = 'scade tra ' + b.days + (b.days === 1 ? ' giorno' : ' giorni'); }
     const btn = act ? `<button class="bkact" data-bankconnect="${esc(b.key)}" ${B.busy ? 'disabled' : ''}>${act}</button>` : '';
@@ -1014,21 +1157,26 @@ function refreshBankCard() {
  * Ogni valore compare appena la sua banca risponde: una banca lenta (es. Fineco che non risponde)
  * non fa più aspettare le altre. Si chiedono solo i conti del mese ancora vuoti. */
 async function bankCalc() {
-  if (S.bank.busy || monthCalculated()) return;
+  const B = S.bank;
+  if (B.busy || S.stale || monthCalculated()) return;
   const year = S.data.year, month = S.month;   // il mese su cui hai premuto Calcola
   // conferma sempre: evita di calcolare per sbaglio un mese vecchio
   if (!confirm('Sei sicuro di voler calcolare i valori dei conti per il mese di ' + MESI[month] + ' ' + year + '?')) return;
-  const B = S.bank;
-  const banks = (B.st || []).filter(b => b.connected && !b.expired && savedVal(b.sheet) === null);
-  const mkts = MARKET_ROWS.filter(m => savedVal(m.sheet) === null);
+  let ask = (B.st || []).filter(b => b.connected && !b.expired).concat(MARKET_ROWS).filter(b => savedVal(b.sheet) === null);
+  // secondo tentativo (es. Fineco non aveva risposto): si richiede solo quello che manca, senza rileggere le altre banche
+  const got = ((B.calc && B.calc.banks) || []).filter(c => c.state === 'ok');
+  const miss = ask.filter(b => !got.some(c => c.key === b.key));
+  const again = miss.length > 0 && miss.length < ask.length;
+  if (again) ask = miss;
+  const mkts = ask.filter(b => MARKET_ROWS.includes(b)), banks = ask.filter(b => !MARKET_ROWS.includes(b));
   const run = B.run = Date.now();   // questo Calcola: se viene interrotto, le sue risposte non contano più
   B.runAt = run;
   B.busy = true; B.err = '';
-  B.calc = { day: '', banks: [], err: '' };
-  B.waiting = new Set(banks.map(b => b.key).concat(mkts.map(m => m.key)));
-  render();
+  B.calc = { day: '', banks: again ? got : [], err: '' };
+  B.waiting = new Set(ask.map(b => b.key));
+  refreshBankCard();
   const errs = [];
-  let n = 0, moved = false;
+  let n = 0, hand = 0, moved = false;
   const same = () => S.data && S.data.year === year && S.month === month;
   // un risultato appena arrivato: si mostra e si scrive nel suo campo (se nel frattempo non hai cambiato mese)
   const arrive = (keys, items, err) => {
@@ -1042,10 +1190,11 @@ async function bankCalc() {
       if (c.state !== 'ok') return;
       const a = bySheet(c.sheet);
       if (!a || a.locked[month] || a.months[month] !== null) return;   // già salvato sul foglio: non si tocca
+      if (S.typed[a.row] && S.edits[a.row]) { hand++; return; }         // scritto da te a mano: vale il tuo
       const v = fIn.format(c.eur);
       S.edits[a.row] = v;
       const inp = document.querySelector(`input[data-in="${a.row}"]`);
-      if (inp && document.activeElement !== inp) inp.value = v;
+      if (inp) inp.value = v;
       n++;
     });
     B.calc.err = errs.join(' · ');
@@ -1058,27 +1207,26 @@ async function bankCalc() {
     r => arrive(mkts.map(m => m.key), r.items),
     e => arrive(mkts.map(m => m.key), null, 'ETF/Bitcoin: ' + ((e && e.message) || 'errore'))));
   // ogni risposta è gestita a parte: un errore in una non lascia mai l'app bloccata su "Un attimo…"
-  await Promise.allSettled(jobs.map(j => j.catch(() => {})));
+  await Promise.allSettled(jobs);
   if (B.run !== run) return;   // interrotto nel frattempo
-  B.run = 0;
-  B.waiting = null;
+  B.run = 0; B.waiting = null; B.busy = false;
   toast(moved && !n ? 'Mese cambiato: nessun saldo compilato'
-    : n ? n + (n === 1 ? ' saldo compilato' : ' saldi compilati') + ' · controlla e salva' : 'Nessun saldo compilato');
-  loadBank();
-  B.busy = false;
-  if (S.view === 'input') render();
+    : (n ? n + (n === 1 ? ' saldo compilato' : ' saldi compilati') + ' · controlla e salva' : 'Nessun saldo compilato')
+      + (hand ? ' · ' + (hand === 1 ? 'uno scritto a mano lasciato com\'era' : hand + ' scritti a mano lasciati com\'erano') : ''));
+  if (S.view === 'input') { refreshBankCard(); live(); }
 }
 
 async function bankConnect(key) {
   if (S.bank.busy) return;
   if (hasUserEdits() && !confirm('Hai modifiche non salvate: andando alla banca andranno perse. Continuare?')) return;
-  S.bank.busy = true; S.bank.err = ''; render();
+  S.bank.busy = true; S.bank.err = ''; refreshBankCard();
   try {
     const r = await call('bankStart', key);
+    S.bank.conn = Date.now();   // se torni qui senza aver finito, onForeground sblocca il pulsante
     location.href = r.url;
   } catch (e) {
     S.bank.busy = false; S.bank.err = e.message || String(e);
-    render();
+    refreshBankCard();
   }
 }
 
@@ -1088,22 +1236,25 @@ async function completeBank() {
   S.bankCb = null;
   if (!cb) return;
   S.ret = '';
-  if (cb.error) { S.bank.err = 'Collegamento annullato o non riuscito.'; toast('Collegamento annullato'); if (S.view === 'input') render(); return; }
-  S.bank.busy = true;
+  if (cb.error) { S.bank.err = 'Collegamento annullato o non riuscito.'; toast('Collegamento annullato'); refreshBankCard(); return; }
+  S.bank.busy = true; S.bank.at = Date.now();   // lo stato arriva con la risposta: intanto non si chiede a parte
+  refreshBankCard();
   try {
     S.bank.st = await call('bankComplete', cb.code, cb.state);
-    S.bank.err = '';
+    S.bank.at = Date.now(); S.bank.err = '';
     toast('Banca collegata');
   } catch (e) {
     S.bank.err = e.message || String(e);
+    S.bank.busy = false;
+    loadBank();
   }
   S.bank.busy = false;
-  if (S.view === 'input') render();
+  refreshBankCard();
 }
 
 /* ---------- pagina iniziale ---------- */
 function renderStart() {
-  const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const chev = IC.right;
   let nv = '…', ns = 'Carico i dati…';
   if (S.dataErr) { nv = '—'; ns = 'Errore nel caricamento'; }
   else if (S.data) {
@@ -1131,7 +1282,7 @@ function renderStart() {
       <span class="goic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
       <span class="gol"><span class="gon">Spese</span><span class="gov num">${sv}</span><span class="gos num">${ss}</span></span>${chev}
     </button>
-    ${pendBtn()}
+    ${pendBtn()}${noteHtml()}
   </div>`;
 }
 
@@ -1153,7 +1304,9 @@ const monthTotal = k => S.sp.items.reduce((t, i) => t + (i.d.slice(0, 7) === k ?
 
 // primo mese con spese (le righe senza una data valida non contano) e se si può andare avanti/indietro di un mese
 const firstMonth = () => S.sp.items.reduce((f, i) => /^\d{4}-\d{2}/.test(i.d) && i.d.slice(0, 7) < f ? i.d.slice(0, 7) : f, curMonthKey());
-const canMonth = dir => !!S.sp && (dir > 0 ? S.spMonth < curMonthKey() : S.spMonth > firstMonth());
+// ultimo mese raggiungibile: quello in corso, o uno futuro se c'è già una spesa (es. l'affitto segnato in anticipo)
+const lastMonth = () => S.sp.items.reduce((f, i) => /^\d{4}-\d{2}/.test(i.d) && i.d.slice(0, 7) > f ? i.d.slice(0, 7) : f, curMonthKey());
+const canMonth = dir => !!S.sp && (dir > 0 ? S.spMonth < lastMonth() : S.spMonth > firstMonth());
 
 /* ---------- andamento del mese rispetto al solito ----------
  * "Il solito" = mediana dei 6 mesi prima (servono almeno 3 mesi con spese): un mese eccezionale non lo sposta.
@@ -1203,22 +1356,121 @@ function paceHtml(k) {
   return `<div class="pace ${dir}"><div class="p1 num">${p1}</div><div class="p1b">${p1b}</div>${p2}</div>`;
 }
 
+function setLastCur() {
+  const last = S.sp.items.reduce((b, i) => !b || i.d > b.d ? i : b, null);
+  if (last) S.lastCur = last.c;
+}
+// ridisegna Spese o la pagina iniziale; se stai trascinando o hai una riga aperta aspetta che finisci
+function renderSp() {
+  if (S.view !== 'spese' && S.view !== 'start') return;
+  if (openRow || sw || msw) { S.spDirty = true; return; }
+  render();
+}
+
+// legge le spese dal foglio e ci riapplica sopra le modifiche non ancora arrivate
 async function loadSpese() {
-  if (S.spLoading) return;
-  S.spLoading = true; S.spErr = null;
+  if (S.spLoading || !getSess()) return;
+  S.spLoading = true; S.spErr = null; sync(1);
+  const ver = S.spVer;
+  let again = false;
   try {
-    S.sp = await call('getSpese');
-    S.spAt = Date.now();
-    S.ret = '';   // dati arrivati: non serve più ricordare il link d'arrivo per il login
-    const last = S.sp.items.reduce((b, i) => !b || i.d > b.d ? i : b, null);
-    if (last) S.lastCur = last.c;
+    const d = await call('getSpese');
+    if (ver !== S.spVer) again = true;   // nel frattempo una modifica è arrivata al foglio: questa lettura è già vecchia
+    else {
+      applyOut(d);
+      const changed = !S.sp || S.spNote || JSON.stringify(d) !== JSON.stringify(S.sp);
+      S.sp = d; S.spAt = Date.now(); S.spFresh = true; S.spNote = '';
+      S.ret = '';   // dati arrivati: non serve più ricordare il link d'arrivo per il login
+      setLastCur(); cacheSave();
+      if (changed) renderSp();
+    }
   } catch (e) {
-    S.spErr = e.message || String(e);
+    if (!e.auth) {
+      if (S.sp) S.spNote = S.spFresh ? '' : e.message || String(e); else S.spErr = e.message || String(e);
+      renderSp();
+    }
   }
-  S.spLoading = false;
-  if (S.view === 'spese' || S.view === 'start') render();
+  S.spLoading = false; sync(-1);
+  if (again) { setTimeout(loadSpese, 800); return; }
   openPrefill();
   openPending();
+}
+
+/* ---------- modifiche in partenza ----------
+ * Salva, elimina e scarta si vedono subito; la richiesta al foglio parte dietro le quinte. Finché non è confermata
+ * resta scritta nella memoria del telefono: se la rete manca o chiudi l'app, riparte da sola la volta dopo.
+ * Ogni spesa ha già il suo ID, quindi rimandarla non crea doppioni. */
+const OUT_KEY = 'finanze_out';
+const outbox = lsGet(OUT_KEY) || [];   // { k: 'save' | 'del' | 'scarta', id, p: dati, it: riga da mostrare }
+const OUT_FN = { save: 'saveSpesa', del: 'deleteSpesa', scarta: 'scartaPending' };
+let outBusy = null, outT = 0;
+const outStore = () => lsSet(OUT_KEY, outbox.length ? outbox : null);
+
+function putItem(items, it) {
+  const i = items.findIndex(x => x.id === it.id);
+  if (i >= 0) items[i] = it; else items.push(it);
+}
+function applyOut(d) {
+  outbox.forEach(o => {
+    if (o.k === 'save') putItem(d.items, o.it);
+    if (o.k === 'del') d.items = d.items.filter(i => i.id !== o.id);
+    const pid = o.k === 'scarta' ? o.id : o.p && o.p.pid;
+    if (pid) d.pending = (d.pending || []).filter(x => x.p !== pid);
+  });
+  if (S.pend) d.items = d.items.filter(i => i.id !== S.pend.it.id);   // eliminata, ancora annullabile
+  return d;
+}
+function enqueue(o) {
+  // una modifica della stessa spesa non ancora partita viene sostituita da questa
+  const i = outbox.findIndex(x => x.k === 'save' && x.id === o.id && x !== outBusy);
+  if (i >= 0) {
+    const old = outbox.splice(i, 1)[0];
+    if (o.k === 'save') { o.p.nuova = o.p.nuova || old.p.nuova; o.p.pid = o.p.pid || old.p.pid; }
+    else if (old.p.pid) outbox.push({ k: 'scarta', id: old.p.pid });
+  }
+  outbox.push(o);
+  outStore(); cacheSave();
+  flushOut();
+}
+async function flushOut() {
+  if (outBusy || !outbox.length || !getSess()) return;
+  clearTimeout(outT);
+  const skip = new Set();   // rifiutate dallo script in questo giro: non bloccano le altre
+  const next = () => outbox.find((o, i) => !skip.has(o) && !outbox.slice(0, i).some(x => x.id === o.id));
+  let o, err = null;
+  while ((o = next())) {
+    let r = null;
+    err = null;
+    outBusy = o;
+    try { r = await callOpt(OUT_FN[o.k], [o.k === 'save' ? o.p : o.id], { keepalive: true }); } catch (e) { err = e; }
+    outBusy = null;
+    if (err && err.auth) return;            // accesso scaduto: ripartono dopo il login
+    const gone = err && /non trovata/i.test(err.message);   // modificata qui, ma nel frattempo tolta dal foglio
+    if (err && !gone) {
+      o.n = (o.n || 0) + 1; S.outErr = err.message;
+      if (err.net) break;                   // rete assente: inutile insistere con le altre
+      skip.add(o);
+      continue;
+    }
+    outbox.splice(outbox.indexOf(o), 1); outStore(); touchSp();
+    if (gone) {
+      if (S.sp) S.sp.items = S.sp.items.filter(i => i.id !== o.id);
+      toast('Quella spesa non c\'è più nel foglio: modifica non salvata.');
+    } else if (o.k === 'save') {
+      const later = outbox.some(x => x.id === o.id);
+      if (S.sp && !later && S.sp.items.some(i => i.id === r.id)) putItem(S.sp.items, r);
+      if (!later) toast(o.p.nuova ? 'Spesa salvata' : 'Spesa aggiornata');
+    }
+  }
+  if (outbox.length) {
+    // tentativi sempre più distanti; se è lo script a rifiutarla, dopo tre volte si aspetta che tocchi Riprova
+    const n = Math.max(...outbox.map(x => x.n || 0));
+    if (n === 1) toast('Non ancora arrivata al foglio: riprovo da solo');
+    if (n < 3 || (err && err.net)) outT = setTimeout(flushOut, [4000, 15000, 60000][Math.min(n, 3) - 1] || 4000);
+    outStore();
+  } else S.outErr = '';
+  cacheSave();
+  renderSp();
 }
 
 function renderSpese() {
@@ -1232,19 +1484,19 @@ function renderSpese() {
   const first = firstMonth();
   const tab = S.spTab;                // 'main' movimenti · 'cat' per categoria · 'mov' movimenti di una categoria
   const cat = tab === 'mov' ? S.spCat : null;
-  const items = S.sp.items.filter(i => i.d.slice(0, 7) === k && (!cat || i.cat === cat)).sort((a, b) => b.d.localeCompare(a.d));
+  const items = S.sp.items.filter(i => i.d.slice(0, 7) === k && (!cat || i.cat === cat)).reverse().sort((a, b) => b.d < a.d ? -1 : b.d > a.d ? 1 : 0);   // stesso minuto: prima l'ultima inserita
   const tot = items.reduce((t, i) => t + (i.e || 0), 0);
   const pk = keyAdd(k, -1);
   const ptot = S.sp.items.reduce((t, i) => t + (i.d.slice(0, 7) === pk && (!cat || i.cat === cat) ? (i.e || 0) : 0), 0);
   const mese = keyLabel(k).split(' ')[0].toLowerCase();
 
-  let h = tab === 'main' ? topbar('Spese') + pendBtn()
+  let h = tab === 'main' ? topbar('Spese') + noteHtml() + pendBtn()
     : tab === 'cat' ? subbar('Per categoria')
     : subbar(catIcon(cat) + ' ' + esc(cat), 'cat', 'Categorie');
   h += `<div class="mnav">
     <button data-spm="-1" ${k <= first ? 'disabled' : ''} aria-label="Mese precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <span class="t" id="mtitle">${keyLabel(k)}</span>
-    <button data-spm="1" ${k >= now ? 'disabled' : ''} aria-label="Mese successivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button data-spm="1" ${canMonth(1) ? '' : 'disabled'} aria-label="Mese successivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <div class="mbody" id="mbody">
   <div class="hero sphero${tab === 'main' ? ' withpace' : ''}">
@@ -1253,7 +1505,7 @@ function renderSpese() {
       <div class="big num">${eur2(tot)}</div>
       <div class="sub num">${items.length} ${items.length === 1 ? 'spesa' : 'spese'}${ptot ? ` · <span class="nw">${keyLabel(pk).split(' ')[0].toLowerCase()}: ${eur(ptot)}</span>` : ''}</div>
     </div>
-    ${tab !== 'main' ? '' : `<div class="spr">${paceHtml(k)}<button class="movbtn" data-sptab="cat">Categorie<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`}
+    ${tab !== 'main' ? '' : `<div class="spr">${paceHtml(k)}<button class="movbtn" data-sptab="cat">Categorie${IC.right}</button></div>`}
   </div>`;
 
   if (tab === 'cat') return h + renderRiepilogo(items, tot) + '</div>';
@@ -1262,7 +1514,7 @@ function renderSpese() {
 
 // colonne degli ultimi 12 mesi (in cima alla pagina principale, sopra i movimenti)
 function barsCard(k, now) {
-  let end = now;
+  let end = k > now ? k : now;
   if (k < keyAdd(end, -11)) end = keyAdd(k, 11);
   const months = []; for (let i = 11; i >= 0; i--) months.push(keyAdd(end, -i));
   const totals = months.map(monthTotal);
@@ -1287,7 +1539,7 @@ function renderRiepilogo(items, tot) {
   const pie = pieParts(cats.map(c => [c, byCat[c].t]), tot);
   h += `<section class="card"><div class="cardhead"><span>Per categoria</span></div>${pie.svg}`;
   h += cats.map(c => `<button class="cat" data-spcat="${esc(c)}">
-      <div class="catrow"><span class="catname"><span class="ic">${catIcon(c)}</span>${esc(c)}</span><span class="num catv">${eur2(byCat[c].t)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+      <div class="catrow"><span class="catname"><span class="ic">${catIcon(c)}</span>${esc(c)}</span><span class="num catv">${eur2(byCat[c].t)}${IC.right}</span></div>
       <div class="catsub num"><span>${fPct0.format(tot ? byCat[c].t / tot : 0)} · ${byCat[c].n} ${byCat[c].n === 1 ? 'spesa' : 'spese'}</span></div>
       <div class="bar"><i style="width:${tot ? byCat[c].t / tot * 100 : 0}%;background:${pie.color(c)}"></i></div>
     </button>`).join('');
@@ -1366,7 +1618,7 @@ function renderMovimenti(items) {
     h += `<section class="card"><div class="cardhead"><span>${GIORNI[dt.getDay()]} ${dt.getDate()}</span><span class="muted num" style="font-weight:500">${eur2(dtot)}</span></div>`;
     h += g.list.map(i => `<div class="swipe"><button class="delact" data-del="${esc(i.id)}" aria-label="Elimina spesa"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span></button><button class="mv" data-edit="${esc(i.id)}">
         <span class="ic">${catIcon(i.cat)}</span>
-        <span class="mid"><div class="t1">${esc(i.cat)}</div><div class="t2">${i.d.slice(11, 16)}${i.n ? ' · ' + esc(i.n) : ''}</div></span>
+        <span class="mid"><div class="t1">${esc(i.cat)}</div><div class="t2">${i.d.slice(11, 16)}${i.n ? ' · ' + esc(i.n) : ''}${i.w ? ` · <span class="wait">${S.outErr ? 'da inviare' : 'in invio…'}</span>` : ''}</div></span>
         <span class="r num"><div class="t1">${money(i.a, i.c)}</div>${i.c !== 'EUR' && i.e !== null ? `<div class="t2">${eur2(i.e)}</div>` : ''}</span>
       </button></div>`).join('');
     h += '</section>';
@@ -1394,7 +1646,7 @@ function openForm(id, noFocus) {
 const CAT_RULES = [
   [/netto|rema ?1000|lidl|f[øo]tex|irma|bilka|meny|kvickly|coop|aldi|365 ?discount|l[øo]vbjerg|spar\b|conad|esselunga|carrefour|eurospin|pam\b|despar|too ?good ?to ?go/, 'Spesa'],
   [/ryanair|easyjet|\bsas\b|norwegian|wizz|lufthansa|ita airways|vueling|klm|air ?france/, 'Voli'],
-  [/\bdsb\b|rejsekort|metro|movia|uber|bolt|taxi|flixbus|trenitalia|italo|circle ?k|shell|\bq8\b|ok benzin|ingo|\beni\b|esso|tamoil|autostrad|telepass|parking|parkering|parcheggio/, 'Trasporti'],
+  [/\bdsb\b|rejsekort|metro|movia|uber|bolt|taxi|flixbus|trenitalia|italo|circle ?k|shell|\bq8\b|ok benzin|\bingo\b|\beni\b|esso|tamoil|autostrad|telepass|parking|parkering|parcheggio/, 'Trasporti'],
   [/7-?eleven|7 eleven|mcdonald|burger king|joe ?& ?the ?juice|starbucks|lagkagehuset|espresso house|wolt|just ?eat|deliveroo|sticks|kantine|canteen|mensa|pizz|sushi|kebab|burger|restaurant|ristorante|trattoria|osteria|cafe|caf[eé]|bakery|bager/, 'Cibo'],
   [/h ?& ?m|zara|uniqlo|\bcos\b|weekday|zalando|nike|adidas|primark|decathlon/, 'Abbigliamento'],
   [/ikea|jysk|bauhaus|silvan|flying tiger|\bnormal\b|søstrene|sostrene/, 'Casa'],
@@ -1424,7 +1676,7 @@ function openPrefill() {
   const raw = String(P.a);
   let cur = String(P.c || '').toUpperCase().trim();
   if (!cur) cur = /€|eur/i.test(raw) ? 'EUR' : /\$|usd/i.test(raw) ? 'USD' : /kr|dkk/i.test(raw) ? 'DKK' : '';
-  const num = parseNum(raw.replace(/[^\d,.\-]/g, ''));
+  const num = parsePay(raw);
   const merchant = String(P.m || '').trim();
   openForm('', num > 0);
   if (num > 0) S.form.a = fIn.format(num);
@@ -1445,7 +1697,7 @@ function pendBtn() {
   const n = L.length, m = L.map(x => x.m).filter(Boolean).slice(0, 3).join(', ');
   return `<button class="pendbtn" data-pending><span class="pi">${n}</span>
     <span class="pt">${n === 1 ? 'Pagamento da confermare' : n + ' pagamenti da confermare'}${m ? `<small>${esc(m)}${n > 3 ? '…' : ''}</small>` : ''}</span>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    ${IC.right}</button>`;
 }
 
 // pagamenti già mostrati una volta (solo i codici, niente importi): quelli lasciati "Più tardi" non si riaprono
@@ -1458,10 +1710,15 @@ function markSeen(pid) {
   try { localStorage.setItem(SEEN_KEY, JSON.stringify([...S.pendSeen].filter(p => live.has(p)).slice(-60))); } catch (e) { /* niente */ }
 }
 
-// apre da solo il primo pagamento non ancora visto; force = tocco sul pulsante "da confermare"
+// apre da solo il primo pagamento non ancora visto; force: true = tocco sul pulsante "da confermare",
+// 'next' = dopo Salva o Scarta passa al successivo (saltando quelli lasciati a "Più tardi")
 function openPending(force) {
   if (!S.sp || S.form || S.view === 'login' || S.prefill) return;
-  const p = pendList().find(x => force || !S.pendSeen.has(x.p));
+  // da solo si apre solo con i dati appena letti dal foglio, e mai mentre stai compilando i saldi
+  // né se nel frattempo hai già toccato lo schermo (resta il pulsante "da confermare")
+  if (!force && (!S.spFresh || touched || inputBusy())) return;
+  if (force === true) S.later.clear();
+  const p = pendList().find(x => force === 'next' ? !S.later.has(x.p) : force || !S.pendSeen.has(x.p));
   if (!p) return;
   markSeen(p.p);
   openForm('', true);
@@ -1475,71 +1732,67 @@ function openPending(force) {
 function pendDone(pid) {
   if (S.sp && S.sp.pending) S.sp.pending = S.sp.pending.filter(x => x.p !== pid);
 }
-// dopo Salva o Scarta passa al pagamento successivo, se c'è
 function nextPending() {
-  if (pendList().length) setTimeout(() => openPending(true), 450);
+  if (pendList().some(x => !S.later.has(x.p))) setTimeout(() => openPending('next'), 300);
 }
 
-async function discardPending() {
+function discardPending() {
   const f = S.form;
-  if (!f || !f.pid || S.fSaving) return;
+  if (!f || !f.pid) return;
   // al posto di Scarta c'era Annulla: si chiede conferma, così un tocco per abitudine non perde il pagamento
   const p = pendList().find(x => x.p === f.pid);
   const what = p ? fIn.format(p.a) + ' ' + p.c + (p.m ? ' da ' + p.m : '') : 'questo pagamento';
   if (!confirm('Scartare ' + what + '? Non verrà salvato tra le spese.')) return;
-  S.fSaving = true; formLive();
-  try {
-    await call('scartaPending', f.pid);
-    touchSp();
-    pendDone(f.pid);
-    S.fSaving = false;
-    closeForm(); render();
-    toast('Pagamento scartato');
-    nextPending();
-  } catch (e) {
-    S.fSaving = false; formLive();
-    toast('Errore: ' + (e.message || e));
-  }
+  pendDone(f.pid);
+  closeForm(); render();
+  toast('Pagamento scartato');
+  enqueue({ k: 'scarta', id: f.pid });
+  nextPending();
 }
 
-// ogni modifica fatta dall'app (salva, elimina, scarta, annulla) cambia questo numero: un ricaricamento
-// partito prima viene buttato, altrimenti farebbe ricomparire per un attimo i dati vecchi
+// una modifica confermata dal foglio cambia questo numero: una lettura partita prima viene buttata,
+// altrimenti farebbe ricomparire per un attimo i dati vecchi
 const touchSp = () => { S.spVer = (S.spVer || 0) + 1; };
-const spSig = d => d.items.length + '|' + d.items.reduce((t, i) => t + (i.a || 0) + (i.e || 0), 0).toFixed(2) + '|' +
-  d.items.reduce((t, i) => t + i.d.length + i.cat.length + i.n.length, 0) + '|' + (d.pending || []).map(x => x.p).join(',');
 
 // app che torna in primo piano (es. dopo aver pagato): ricarica le spese per vedere i pagamenti nuovi
-async function refreshSpese() {
-  if (!getSess() || !S.sp || S.form || S.pend || S.spLoading || S.view === 'login' || Date.now() - S.spAt < 15000) return;
-  S.spLoading = true;
-  const ver = S.spVer;
-  try {
-    const d = await call('getSpese');
-    if (ver === S.spVer && !S.form && !S.pend) {
-      const changed = spSig(d) !== spSig(S.sp);
-      S.sp = d; S.spAt = Date.now();
-      if (changed && !openRow && (S.view === 'spese' || S.view === 'start')) render();
-    }
-  } catch (e) { /* si riprova alla prossima apertura */ }
-  S.spLoading = false;
-  openPending();
+function refreshSpese() {
+  if (S.view === 'login' || (S.spFresh && Date.now() - S.spAt < 15000)) return;
+  loadSpese();
 }
 
 // ritorno nell'app (o rete tornata): riprova ciò che non era riuscito e aggiorna i dati vecchi
 function onForeground() {
   if (!getSess() || S.view === 'login') return;
   // Calcola rimasto appeso mentre l'app era chiusa (iOS può fermare le richieste in sottofondo): si sblocca
-  if (S.bank.run && Date.now() - (S.bank.runAt || 0) > 150000) { stopCalc(); if (S.view === 'input') render(); }
-  if (!S.sp) { if (S.spErr && !S.spLoading) { S.spErr = null; loadSpese(); } }
-  else refreshSpese();
+  if (S.bank.run && Date.now() - (S.bank.runAt || 0) > 150000) { stopCalc(); refreshBankCard(); }
+  // sei tornato dalla pagina della banca senza finire il collegamento: il pulsante si sblocca
+  if (S.bank.conn && Date.now() - S.bank.conn > 2500) { S.bank.conn = 0; S.bank.busy = false; refreshBankCard(); loadBank(); }
+  if (S.bank.stErr && S.view === 'input') { S.bank.stErr = ''; loadBank(); }
+  flushOut();
+  refreshSpese();
   if (!S.data) { if (S.dataErr) { S.dataErr = null; load(); } }
-  else if (Date.now() - (S.dataAt || 0) > 10 * 60000 && S.view !== 'input' && !S.saving) load(S.data.year, true);
+  else if ((S.stale || Date.now() - (S.dataAt || 0) > 10 * 60000) && !inputBusy()) load(S.data.year, true);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(onForeground, 300); });
+// importi di nuovo nascosti se l'app resta in sottofondo più di 5 minuti (come a ogni apertura)
+let touched = false;   // hai toccato lo schermo da quando l'app è in primo piano
+document.addEventListener('pointerdown', () => { touched = true; }, { passive: true, capture: true });
+const HIDE_AFTER = 5 * 60000;
+let awayAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { awayAt = Date.now(); cacheNow(); return; }
+  touched = false;
+  if (awayAt && Date.now() - awayAt > HIDE_AFTER && !S.hidden) { S.hidden = true; render(); }
+  setTimeout(onForeground, 300);
+});
+window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(onForeground, 300); });
 window.addEventListener('online', () => setTimeout(onForeground, 500));
 
+// il modulo si chiude all'istante: per un attimo i tocchi non contano, così un doppio tocco su Salva non finisce
+// su ciò che sta sotto (es. l'occhio)
+let deafUntil = 0;
 function closeForm() {
-  S.form = null;
+  S.form = null; deafUntil = Date.now() + 350;
+  if (document.activeElement && $('form').contains(document.activeElement)) document.activeElement.blur();   // chiude la tastiera
   $('form').hidden = true;
   document.body.classList.remove('lock');
   updateFloat();
@@ -1578,7 +1831,7 @@ function rateGuess(c) {
 
 function formValid() {
   const f = S.form, a = parseNum(f.a);
-  return a > 0 && !!f.cat && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.d);
+  return a > 0 && !!f.cat && S.sp.valute.includes(f.c) && /^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.d);
 }
 
 function formLive() {
@@ -1586,67 +1839,43 @@ function formLive() {
   const f = S.form, a = parseNum(f.a), r = rateGuess(f.c);
   $('feur').textContent = f.c !== 'EUR' && a > 0 && r ? '≈ ' + fEur2.format(a / r) : '';
   $('famt').style.color = isNaN(a) ? 'var(--neg)' : '';
-  ['fsave', 'fsave2'].forEach(id => {
-    $(id).disabled = S.fSaving || !formValid();
-    $(id).textContent = S.fSaving ? 'Salvo…' : 'Salva';
-  });
+  // importi lunghi: il carattere si riduce invece di tagliare le ultime cifre
+  $('famt').style.fontSize = Math.max(17, Math.min(34, Math.floor($('famt').clientWidth / (Math.max(f.a.length, 4) * 0.6)))) + 'px';
+  ['fsave', 'fsave2'].forEach(id => { $(id).disabled = !formValid(); });
   document.querySelectorAll('[data-fcur]').forEach(b => b.classList.toggle('on', b.dataset.fcur === f.c));
   document.querySelectorAll('[data-fcat]').forEach(b => b.classList.toggle('on', b.dataset.fcat === f.cat));
 }
 
-async function saveForm() {
+function saveForm() {
   const f = S.form;
-  if (!formValid() || S.fSaving) return;
-  // spesa nuova: l'ID lo sceglie l'app e resta lo stesso se riprovi dopo un errore di rete,
-  // così il foglio non può ritrovarsi la stessa spesa due volte
-  if (!f.id && !f.newId) f.newId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const payload = { id: f.id || f.newId, nuova: !f.id, d: f.d.slice(0, 16), a: parseNum(f.a), c: f.c, cat: f.cat, n: f.n.trim() };
-  if (f.pid) payload.pid = f.pid;
+  if (!f || !formValid()) return;
+  const p = { id: f.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nuova: !f.id,
+    d: f.d.slice(0, 16), a: parseNum(f.a), c: f.c, cat: f.cat, n: f.n.trim() };
+  if (f.pid) p.pid = f.pid;
   const o = f.orig;
-  if (o && o.d === payload.d && o.a === payload.a && o.c === payload.c && o.cat === payload.cat && o.n === payload.n) { closeForm(); return; }
-  S.fSaving = true; formLive();
-  try {
-    let it;
-    try {
-      it = await call('saveSpesa', payload);
-    } catch (e) {
-      // Code.gs non ancora aggiornato (non conosce le spese nuove con l'ID già scelto): si salva alla vecchia maniera
-      if (!payload.nuova || !/non trovata/i.test(e.message || '')) throw e;
-      it = await call('saveSpesa', Object.assign({}, payload, { id: '', nuova: false }));
-    }
-    touchSp();
-    const idx = S.sp.items.findIndex(i => i.id === it.id);
-    if (idx >= 0) S.sp.items[idx] = it; else S.sp.items.push(it);
-    S.lastCur = it.c;
-    S.spMonth = it.d.slice(0, 7);
-    S.fSaving = false;
-    if (f.pid) pendDone(f.pid);
-    closeForm();
-    render();
-    toast(f.id ? 'Spesa aggiornata' : 'Spesa salvata');
-    if (f.pid) nextPending();
-  } catch (e) {
-    S.fSaving = false; formLive();
-    toast('Errore: ' + (e.message || e));
-  }
+  if (o && o.d === p.d && o.a === p.a && o.c === p.c && o.cat === p.cat && o.n === p.n) { closeForm(); return; }
+  // controvalore provvisorio, finché il foglio non risponde con quello vero (cambio BCE del giorno)
+  const r = rateGuess(p.c);
+  const e = o && o.a === p.a && o.c === p.c && o.d.slice(0, 10) === p.d.slice(0, 10) ? o.e : r ? Math.round(p.a / r * 100) / 100 : null;
+  const it = { id: p.id, d: p.d, a: p.a, c: p.c, cat: p.cat, n: p.n, e, w: 1 };
+  putItem(S.sp.items, it);
+  S.lastCur = p.c;
+  S.spMonth = p.d.slice(0, 7);
+  if (f.pid) pendDone(f.pid);
+  closeForm();
+  enqueue({ k: 'save', id: p.id, p, it });
+  render();
+  if (f.pid) nextPending();
 }
 
-async function deleteForm() {
+function deleteForm() {
   const f = S.form;
-  if (!f || !f.id || S.fSaving || !confirm('Eliminare questa spesa?')) return;
-  S.fSaving = true; formLive();
-  try {
-    await call('deleteSpesa', f.id);
-    touchSp();
-    S.sp.items = S.sp.items.filter(i => i.id !== f.id);
-    S.fSaving = false;
-    closeForm();
-    render();
-    toast('Spesa eliminata');
-  } catch (e) {
-    S.fSaving = false; formLive();
-    toast('Errore: ' + (e.message || e));
-  }
+  if (!f || !f.id || !confirm('Eliminare questa spesa?')) return;
+  S.sp.items = S.sp.items.filter(i => i.id !== f.id);
+  closeForm();
+  enqueue({ k: 'del', id: f.id });
+  render();
+  toast('Spesa eliminata');
 }
 
 /* ---------- scorri a sinistra per eliminare ---------- */
@@ -1660,7 +1889,9 @@ function setX(el, x, anim) {
   dot.style.transform = x ? `scale(${k})` : ''; dot.style.opacity = x ? k : '';
   el.parentNode.classList.toggle('open', x === -ACT);
 }
-function closeRow() { if (openRow) { setX(openRow, 0, true); openRow = null; } }
+function closeRow() { if (openRow) { setX(openRow, 0, true); openRow = null; redoSp(); } }
+// un aggiornamento arrivato mentre trascinavi: si ridisegna appena hai finito
+function redoSp() { if (S.spDirty) setTimeout(() => { if (S.spDirty) renderSp(); }, 260); }
 
 document.addEventListener('pointerdown', e => {
   eatClick = false;
@@ -1684,6 +1915,7 @@ function endSwipe() {
     else { setX(sw.el, 0, true); if (openRow === sw.el) openRow = null; }
   } else if (sw.wasOpen) { eatClick = true; closeRow(); }   // tocco su una riga aperta: si richiude
   sw = null;
+  redoSp();
 }
 document.addEventListener('pointerup', endSwipe);
 document.addEventListener('pointercancel', () => { if (sw && sw.horiz) endSwipe(); else sw = null; });
@@ -1694,43 +1926,40 @@ function swipeDelete(id) {
   if (!it) return;
   commitDelete();
   openRow = null;
-  touchSp();
   S.sp.items = S.sp.items.filter(i => i.id !== id);
   S.pend = { it, timer: setTimeout(commitDelete, 4000) };
   $('undo').hidden = false;
   render();
 }
-// leaving: l'app sta andando in sottofondo, la richiesta deve partire anche se iOS la sospende subito dopo
-function commitDelete(leaving) {
+function commitDelete() {
   const p = S.pend;
   if (!p) return;
   clearTimeout(p.timer); S.pend = null; $('undo').hidden = true;
-  S.delBusy = (S.delBusy || 0) + 1;
-  callOpt('deleteSpesa', [p.it.id], { keepalive: !!leaving }).then(() => touchSp(), e => {
-    touchSp();
-    // app in sottofondo: non si sa se il foglio l'ha ricevuta → al ritorno si rilegge il foglio e si vede com'è davvero
-    if (leaving) { S.spAt = 0; return; }
-    if (!S.sp.items.some(i => i.id === p.it.id)) S.sp.items.push(p.it);
-    if (S.view === 'spese' || S.view === 'start') render();
-    toast('Errore: ' + (e.message || e));
-  }).finally(() => { S.delBusy--; });
+  enqueue({ k: 'del', id: p.it.id });
 }
 function undoDelete() {
   const p = S.pend;
   if (!p) return;
   clearTimeout(p.timer); S.pend = null; $('undo').hidden = true;
-  touchSp();
-  S.sp.items.push(p.it); render();
+  putItem(S.sp.items, p.it); render();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) commitDelete(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) commitDelete(); });
 
 /* ---------- eventi ---------- */
 document.addEventListener('click', e => {
-  if (eatClick) { eatClick = false; e.preventDefault(); return; }
+  if (eatClick || Date.now() < deafUntil) { eatClick = false; e.preventDefault(); return; }
   const t = e.target.closest('button, path[data-spcat], circle[data-spcat]');
   if (!t) return;
   if (t.id === 'glogin') { googleLogin(); return; }
   if (t.dataset.bankcalc !== undefined) { bankCalc(); return; }
+  if (t.dataset.bankretry !== undefined) { S.bank.stErr = ''; refreshBankCard(); loadBank(); return; }
+  if (t.dataset.outretry !== undefined) { flushOut(); return; }
+  if (t.dataset.syncretry !== undefined) {
+    S.staleErr = ''; S.spNote = ''; render();
+    if (S.data && S.stale) load(S.data.year, true);
+    if (!S.spFresh) loadSpese();
+    return;
+  }
   if (t.dataset.bankconnect) { bankConnect(t.dataset.bankconnect); return; }
   if (t.dataset.del) { swipeDelete(t.dataset.del); return; }
   if (t.id === 'undobtn') { undoDelete(); return; }
@@ -1739,10 +1968,11 @@ document.addEventListener('click', e => {
   } else if (t.dataset.go) {
     if (S.view === 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return;
     if (S.view === 'input') dropEdits();
-    S.view = t.dataset.go; S.spTab = 'main'; S.spCat = null; render(); resetScroll();
+    S.view = t.dataset.go; S.spTab = 'main'; S.spCat = null; S.anim = 'fade-in'; render(); resetScroll();
   } else if (t.dataset.view) {
     if (S.view === 'input' && t.dataset.view !== 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return;
     if (S.view === 'input' && t.dataset.view !== 'input') dropEdits();
+    if (S.view !== t.dataset.view) S.anim = 'fade-in';
     S.view = t.dataset.view; render(); resetScroll();
   } else if (t.dataset.range !== undefined) {
     S.range = Number(t.dataset.range); render();
@@ -1756,14 +1986,14 @@ document.addEventListener('click', e => {
   } else if (t.dataset.copy) {
     const a = accounts().find(x => x.row === Number(t.dataset.copy));
     const v = fIn.format(lastKnown(a, S.month));
-    S.edits[a.row] = v; document.querySelector(`input[data-in="${a.row}"]`).value = v; live();
+    S.edits[a.row] = v; S.typed[a.row] = true; document.querySelector(`input[data-in="${a.row}"]`).value = v; live();
   } else if (t.id === 'save') {
     save();
   /* spese */
   } else if (t.dataset.sptab) {
-    S.spTab = t.dataset.sptab; S.spCat = null; render(); resetScroll();
+    S.spTab = t.dataset.sptab; S.spCat = null; S.anim = 'fade-in'; render(); resetScroll();
   } else if (t.dataset.spcat) {
-    S.spTab = 'mov'; S.spCat = t.dataset.spcat; render(); resetScroll();
+    S.spTab = 'mov'; S.spCat = t.dataset.spcat; S.anim = 'fade-in'; render(); resetScroll();
   } else if (t.dataset.spm) {
     S.spDir = Number(t.dataset.spm); S.spMonth = keyAdd(S.spMonth, S.spDir); render();
   } else if (t.dataset.spk) {
@@ -1786,7 +2016,7 @@ document.addEventListener('click', e => {
   } else if (t.dataset.fdiscard !== undefined) {
     discardPending();
   } else if (t.dataset.flater !== undefined) {
-    closeForm(); render();
+    S.later.add(S.form.pid); closeForm(); render();
   } else if (t.dataset.pending !== undefined) {
     openPending(true);
   } else if (t.id === 'fsave' || t.id === 'fsave2') {
@@ -1797,7 +2027,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
-  if (e.target.dataset.in) { S.edits[e.target.dataset.in] = e.target.value; live(); return; }
+  if (e.target.dataset.in) { S.edits[e.target.dataset.in] = e.target.value; S.typed[e.target.dataset.in] = true; live(); return; }
   if (!S.form) return;
   if (e.target.id === 'famt') S.form.a = e.target.value;
   else if (e.target.id === 'fdate') S.form.d = e.target.value;
@@ -1837,17 +2067,26 @@ function resetScroll() {
 }
 
 // quando il pulsante Home / ‹ Spese esce dallo schermo, ne compare una copia che galleggia in alto
+let floatKey = '';
 function updateFloat() {
-  const fp = $('floatpill'), pill = $('app').querySelector('.trow .homepill');
-  let show = false;
-  if (pill && !S.form) show = pill.getBoundingClientRect().bottom < $('topcover').getBoundingClientRect().bottom + 4;
+  const fp = $('floatpill'), pill = S.form ? null : $('app').querySelector('.trow .homepill');
+  const show = !!pill && pill.getBoundingClientRect().bottom < $('topcover').offsetHeight + 4;
+  // si tocca la pagina solo quando la bolla compare, sparisce o cambia destinazione, non a ogni movimento del dito
+  const key = show ? (pill.dataset.go || '') + '|' + (pill.dataset.sptab || '') : '';
+  if (key === floatKey) return;
+  floatKey = key;
   if (show) {
     fp.innerHTML = pill.innerHTML;
     ['go', 'sptab'].forEach(k => { if (pill.dataset[k]) fp.dataset[k] = pill.dataset[k]; else delete fp.dataset[k]; });
   }
   fp.classList.toggle('show', show);
 }
-$('scroller').addEventListener('scroll', updateFloat, { passive: true });
+let floatWait = false;
+$('scroller').addEventListener('scroll', () => {
+  if (floatWait) return;
+  floatWait = true;
+  requestAnimationFrame(() => { floatWait = false; updateFloat(); });
+}, { passive: true });
 
 /* ---------- indietro come in un'app ---------- */
 // schermata precedente: modulo → lista, categoria → Categorie → Spese, sezione → Home. Dalla Home non si va da nessuna parte.
@@ -1913,7 +2152,7 @@ function edgeEnd() {
     setTimeout(() => {
       reset();
       if (goBack() && el.id === 'scroller') {
-        const app = $('app'); app.classList.remove('in-prev'); void app.offsetWidth; app.classList.add('in-prev');
+        const app = $('app'); app.classList.remove('in-prev', 'fade-in'); void app.offsetWidth; app.classList.add('in-prev');
       }
     }, 180);
   } else {
@@ -1956,6 +2195,7 @@ function monthSwipeEnd(cancel) {
   const g = msw;
   msw = null;
   if (!g || !g.on) return;
+  redoSp();
   eatClick = true;   // niente tocco involontario sul pulsante dove si stacca il dito
   const dir = g.dx < 0 ? 1 : -1, b = $('mbody');
   const far = Math.abs(g.dx) > 70 || (Math.abs(g.dx) > 35 && Date.now() - g.t0 < 250);
@@ -2033,6 +2273,7 @@ function applyParams(p) {
 }
 
 async function start() {
+  window.FIN_OK = true;   // la pagina è arrivata intera (vedi il controllo in cima)
   S.spMonth = curMonthKey();
   if (!CONFIG.API_URL || /INCOLLA/.test(CONFIG.API_URL + CONFIG.CLIENT_ID)) {
     $('app').innerHTML = '<div class="state err">In index.html mancano il link /exec e l\'ID client (blocco CONFIG).</div>';
@@ -2069,40 +2310,49 @@ async function start() {
   }
 
   if (!getSess()) { showLogin(''); return; }
+  cacheLoad();          // subito i dati dell'ultima volta…
   applyParams(sp);
-  load();
+  if (S.sp) openPrefill();
+  load(null, !!S.data); // …e intanto quelli aggiornati
   loadSpese();
+  flushOut();
   completeBank();
 }
 
 /* ---------- aggiornamento automatico ----------
- * GitHub Pages fa tenere la pagina in memoria al telefono fino a 10 minuti, così dopo un
- * aggiornamento l'app continuerebbe a mostrare la versione vecchia. All'apertura (e ogni volta che
- * l'app torna in primo piano) si scarica la versione pubblicata saltando la memoria: se il codice è
- * cambiato, la pagina si ricarica da sola. Se stai scrivendo una spesa o hai valori non salvati,
- * aspetta la volta successiva, così non perdi niente. */
+ * L'app si apre dalla copia tenuta sul telefono (vedi sw.js), quindi dopo un aggiornamento si vedrebbe ancora la
+ * versione vecchia. All'apertura (e quando l'app torna in primo piano) si chiede a GitHub se la pagina è cambiata:
+ * in quel caso si ricarica da sola. Se stai scrivendo una spesa o hai valori non salvati aspetta la volta dopo.
+ * Un file arrivato a metà su GitHub viene ignorato: si continua con la versione che funziona. */
 const pageCode = d => [...d.querySelectorAll('script:not([src]), style')].map(x => x.textContent).join('\n');
+const isWhole = t => /<\/script>\s*(<\/body>\s*)?(<\/html>\s*)?$/i.test(t);
 let updAt = 0;
 async function checkUpdate() {
   if (Date.now() - updAt < 30000) return;
   updAt = Date.now();
   try {
-    const url = location.href.split('#')[0];
-    const res = await fetch(url, { cache: 'reload' });   // chiede sempre al server e rinfresca la memoria
+    const res = await fetch(REDIRECT, { cache: 'no-cache' });   // chiede al server; se non è cambiata non la riscarica
     if (!res.ok) return;
-    const fresh = pageCode(new DOMParser().parseFromString(await res.text(), 'text/html'));
+    const txt = await res.text();
+    if (!isWhole(txt)) return;
+    const fresh = pageCode(new DOMParser().parseFromString(txt, 'text/html'));
     if (!fresh || fresh === pageCode(document)) return;
     // niente ricaricamento mentre c'è qualcosa in corso (modulo aperto, salvataggi, eliminazione ancora annullabile)
-    if (S.form || S.saving || S.fSaving || S.pend || S.delBusy || (S.bank && S.bank.busy) || (S.view === 'input' && hasUserEdits())) { updAt = 0; return; }
+    if (S.form || S.saving || S.pend || S.bank.busy || (S.view === 'input' && hasUserEdits())) { updAt = 0; return; }
     // al massimo un ricaricamento al minuto: se qualcosa va storto non entra mai in un giro infinito
     let last = 0;
     try { last = Number(sessionStorage.getItem('finanze_upd')) || 0; sessionStorage.setItem('finanze_upd', String(Date.now())); } catch (e) { /* niente */ }
     if (Date.now() - last < 60000) return;
+    if (window.caches && navigator.serviceWorker && navigator.serviceWorker.controller) {
+      await (await caches.open('finanze-app')).put(REDIRECT, new Response(txt, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    }
     try { sessionStorage.setItem('finanze_updated', '1'); } catch (e) { /* niente */ }
     location.reload();
   } catch (e) { /* senza rete: si riprova alla prossima apertura */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+// apertura immediata e senza rete; se sw.js non c'è su GitHub l'app funziona come prima
+if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 start();
 checkUpdate();
@@ -2110,3 +2360,5 @@ try {
   if (sessionStorage.getItem('finanze_updated')) { sessionStorage.removeItem('finanze_updated'); setTimeout(() => toast('App aggiornata'), 600); }
 } catch (e) { /* niente */ }
 </script>
+</body>
+</html>
