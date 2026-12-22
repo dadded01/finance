@@ -1364,10 +1364,15 @@ function setLastCur() {
   const last = S.sp.items.reduce((b, i) => !b || i.d > b.d ? i : b, null);
   if (last) S.lastCur = last.c;
 }
-// ridisegna Spese o la pagina iniziale; se stai trascinando o hai una riga aperta aspetta che finisci
+// ridisegna Spese o la pagina iniziale; se hai il dito sullo schermo o una riga aperta aspetta e riprova da solo.
+// Il dito conta per 4 secondi dall'ultimo movimento: se iOS non segnala che l'hai alzato non si resta bloccati
+let spT = 0;
+const held = g => !!g && Date.now() - g.at < 4000;
 function renderSp() {
+  clearTimeout(spT);
   if (S.view !== 'spese' && S.view !== 'start') return;
-  if (openRow || sw || msw) { S.spDirty = true; return; }
+  if (openRow || held(sw) || held(msw)) { S.spDirty = true; redoSp(); return; }
+  sw = msw = null;
   render();
 }
 
@@ -1895,16 +1900,17 @@ function setX(el, x, anim) {
 }
 function closeRow() { if (openRow) { setX(openRow, 0, true); openRow = null; redoSp(); } }
 // un aggiornamento arrivato mentre trascinavi: si ridisegna appena hai finito
-function redoSp() { if (S.spDirty) setTimeout(() => { if (S.spDirty) renderSp(); }, 260); }
+function redoSp() { if (S.spDirty) { clearTimeout(spT); spT = setTimeout(() => { if (S.spDirty) renderSp(); }, 260); } }
 
 document.addEventListener('pointerdown', e => {
   eatClick = false;
   const mv = e.target.closest('.mv');
   if (openRow && mv !== openRow && !e.target.closest('.delact')) { closeRow(); if (mv) eatClick = true; }
-  sw = mv ? { el: mv, x0: e.clientX, y0: e.clientY, base: mv === openRow ? -ACT : 0, horiz: null, x: 0, wasOpen: mv === openRow } : null;
+  sw = mv ? { el: mv, x0: e.clientX, y0: e.clientY, base: mv === openRow ? -ACT : 0, horiz: null, x: 0, wasOpen: mv === openRow, at: Date.now() } : null;
 });
 document.addEventListener('pointermove', e => {
   if (!sw) return;
+  sw.at = Date.now();
   const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
   if (sw.horiz === null && Math.hypot(dx, dy) > 8) sw.horiz = Math.abs(dx) > Math.abs(dy);
   if (!sw.horiz) return;
@@ -2179,10 +2185,11 @@ document.addEventListener('touchstart', e => {
   const t = e.touches[0];
   if (STANDALONE && t.clientX <= 28) return;
   if (e.target.closest('.swipe, .sheet, input, select, textarea')) return;
-  msw = { x0: t.clientX, y0: t.clientY, dx: 0, on: null, t0: Date.now() };
+  msw = { x0: t.clientX, y0: t.clientY, dx: 0, on: null, t0: Date.now(), at: Date.now() };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!msw) return;
+  msw.at = Date.now();
   const t = e.touches[0], dx = t.clientX - msw.x0, dy = t.clientY - msw.y0;
   if (msw.on === null && Math.hypot(dx, dy) > 10) msw.on = Math.abs(dx) > Math.abs(dy) * 1.3;
   if (msw.on === false) { msw = null; return; }
