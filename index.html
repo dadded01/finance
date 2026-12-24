@@ -346,10 +346,12 @@ setTimeout(function () {
   .savebar.pick { bottom: calc(-1 * var(--gap)); padding-bottom: calc(10px + var(--sb)); }
 
   /* ---- debiti e crediti ---- */
-  .dtot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .dtot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
   .dtot .card { margin: 0; }
   .dtot .l { font-size: 13px; color: var(--muted); }
-  .dtot .v { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .dtot .v { font-size: min(24px, 6.4vw); line-height: 33px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .dtot .v.s1 { font-size: min(19px, 5.2vw); }
+  .dtot .v.s2 { font-size: min(16px, 4.3vw); }
   .dhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 2px 0; text-align: left; }
   .dhead .l { min-width: 0; }
   .dhead .nm { display: block; font-weight: 650; font-size: 16px; }
@@ -536,7 +538,7 @@ const NOMI = { 'LIQUIDITY': 'Liquidità', 'STOCKS': 'Azioni', 'INV SICURI': 'Inv
 
 const S = { pendSeen: new Set(), spAt: 0, data: null, dataErr: null, view: 'start', hidden: true, month: 0, hMonth: 0, edits: {}, range: 12, saving: false,
             sp: null, spErr: null, spLoading: false, spMonth: '', spTab: 'main', spCat: null, lastCur: 'DKK', form: null, spFresh: false,
-            spV: null, vsel: new Set(), vmore: false, dbOpen: null, dbOld: false, pendAll: false,
+            spV: null, vsel: new Set(), vmore: false, dbOpen: new Set(), dbOld: false, pendAll: false,
             loginMsg: '', ret: '', typed: {}, years: {}, stale: false, staleErr: '', spNote: '', outErr: '', later: new Set(), anim: '',
             bank: { st: null, at: 0, stErr: '', calc: null, busy: false, loading: false, err: '' }, bankCb: null };
 const $ = id => document.getElementById(id);
@@ -2349,7 +2351,7 @@ function debBtn() {
     : s.up ? pers(s.up) + (s.up === 1 ? ' ti deve' : ' ti devono') : s.dn ? 'devi a ' + pers(s.dn) : 'niente in sospeso';
   return `<button class="go" data-go="debiti">
       <span class="goic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h15"/><path d="M17 12l4 4-4 4"/><path d="M21 16H6"/></svg></span>
-      <span class="gol"><span class="gon">Debiti e crediti</span><span class="gov num">${signed(s.cr - s.db, eur)}</span><span class="gos num">${who}</span></span>${IC.right}
+      <span class="gol"><span class="gon">Debiti e crediti</span><span class="gov num">${s.up || s.dn ? signed(s.cr - s.db, eur2) : eur(0)}</span><span class="gos num">${who}</span></span>${IC.right}
     </button>`;
 }
 
@@ -2363,17 +2365,18 @@ function renderDebiti() {
   h += noteHtml();
   if (!hasD()) return h + '<div class="state">Questa pagina non è disponibile: riprova tra poco.</div>';
   const s = debSum(), old = S.sp.debiti.filter(x => x.s);
-  h += `<div class="dtot"><section class="card"><div class="l">Ti devono</div><div class="v num ${s.cr ? 'pos' : 'muted'}">${s.crA}${eur(s.cr)}</div></section>
-    <section class="card"><div class="l">Devi</div><div class="v num ${s.db ? 'neg' : 'muted'}">${s.dbA}${eur(s.db)}</div></section></div>`;
+  // con i centesimi, come nelle schede delle persone; gli importi lunghi si rimpiccioliscono invece di uscire dal riquadro
+  const box = (l, v, a, c) => { const t = a + (v ? eur2(v) : eur(0)); return `<section class="card"><div class="l">${l}</div><div class="v num ${v ? c : 'muted'}${t.length > 12 ? ' s2' : t.length > 9 ? ' s1' : ''}">${t}</div></section>`; };
+  h += '<div class="dtot">' + box('Ti devono', s.cr, s.crA, 'pos') + box('Devi', s.db, s.dbA, 'neg') + '</div>';
   if (!s.P.length) h += '<div class="state">Niente in sospeso.<br>Tocca + per aggiungere una voce.</div>';
   s.P.forEach(g => {
-    const on = S.dbOpen === g.k, cs = Object.keys(g.b).filter(c => g.b[c]);
+    const on = S.dbOpen.has(g.k), cs = Object.keys(g.b).filter(c => g.b[c]);
     const sub = g.L.map(x => x.m).filter(Boolean).slice(0, 3).join(', ');
     h += `<section class="card"><button class="dhead" data-dp="${esc(g.k)}" aria-expanded="${on}">
         <span class="l"><span class="nm">${esc(g.p)}</span><small>${g.L.length > 1 ? g.L.length + ' voci' + (sub ? ': ' : '') : sub ? '' : dayLbl(g.L[0].d)}${esc(sub)}</small></span>
         <span class="r num">${cs.length ? cs.map(c => debAmt(g.b[c], c)).join('<br>') : '<span class="muted">in pari</span>'}</span></button>`;
     if (on) h += g.L.map(x => `<button class="drow" data-de="${esc(x.id)}"><span class="l">${dayLbl(x.d)}${x.m ? ', ' + esc(x.m) : ''}</span><span class="num">${debAmt(x.a, x.c)}</span></button>`).join('')
-      + `<div class="dact"><button class="movbtn" data-dsal="${esc(g.k)}">Saldato</button><button class="movbtn" data-dnew="${esc(g.k)}">+ Voce</button></div>`;
+      + `<div class="dact"><button class="movbtn" data-dsal="${esc(g.k)}">Saldato</button></div>`;
     h += '</section>';
   });
   if (old.length && !S.dbOld) h += `<button class="dashbtn" data-dold>Mostra i saldati (${old.length})</button>`;
@@ -2386,11 +2389,11 @@ function renderDebiti() {
 }
 
 /* ---------- moduli: voce nuova o da modificare, saldo con una persona ---------- */
-function openDeb(id, k) {
-  const x = id && S.sp.debiti.find(d => d.id === id), g = k && debPeople().find(p => p.k === k);
+function openDeb(id) {
+  const x = id && S.sp.debiti.find(d => d.id === id);
   if (id && !x) return;
   S.form = x ? { k: 'd', id: x.id, dir: x.a < 0 ? -1 : 1, a: fIn.format(Math.abs(x.a)), c: x.c, p: x.p, m: x.m, d: x.d, s: x.s }
-    : { k: 'd', id: '', dir: g && g.e < 0 ? -1 : 1, a: '', c: g ? g.L[0].c : S.lastCur, p: g ? g.p : '', m: '', d: nowLocal().slice(0, 10), s: '' };
+    : { k: 'd', id: '', dir: 1, a: '', c: S.lastCur, p: '', m: '', d: nowLocal().slice(0, 10), s: '' };
   showForm();
   if (!x) $('famt').focus();
 }
@@ -2416,7 +2419,7 @@ function debForm() {
 }
 function saveDeb() {
   const f = S.form, x = { id: f.id || newId('d'), d: f.d, p: f.p.trim(), a: f.dir * parseNum(f.a), c: f.c, m: f.m.trim(), s: f.s || '' };
-  if (!x.s) S.dbOpen = normTxt(x.p);
+  if (!x.s) S.dbOpen.add(normTxt(x.p));
   act({ k: 'dsave', id: x.id, p: x });
   closeForm(); render();
   toast(f.id ? 'Voce aggiornata' : 'Voce aggiunta');
@@ -2431,7 +2434,7 @@ function deleteDeb() {
 function reopenDeb() {
   const f = S.form;
   act({ k: 'dsalda', id: newId('e'), p: { ids: [f.id], s: '' } });
-  S.dbOpen = normTxt(f.p);
+  S.dbOpen.add(normTxt(f.p));
   closeForm(); render();
   toast('Voce riaperta');
 }
@@ -2569,7 +2572,7 @@ document.addEventListener('click', e => {
     if (S.view === 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return;
     if (S.view === 'input') dropEdits();
     S.view = t.dataset.go; S.spTab = 'main'; S.spCat = null; S.anim = 'fade-in';
-    if (S.view === 'debiti') { const P = hasD() ? debPeople() : []; S.dbOpen = P.length === 1 ? P[0].k : null; S.dbOld = false; }
+    if (S.view === 'debiti') { const P = hasD() ? debPeople() : []; S.dbOpen = new Set(P.length === 1 ? [P[0].k] : []); S.dbOld = false; }
     render(); resetScroll();
   } else if (t.dataset.view) {
     if (S.view === 'input' && t.dataset.view !== 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return;
@@ -2629,11 +2632,11 @@ document.addEventListener('click', e => {
     S.form.vo = true; formLive();
   /* debiti e crediti */
   } else if (t.dataset.dp) {
-    S.dbOpen = S.dbOpen === t.dataset.dp ? null : t.dataset.dp; render();
+    // ogni persona si apre e si chiude per conto suo
+    if (!S.dbOpen.delete(t.dataset.dp)) S.dbOpen.add(t.dataset.dp);
+    render();
   } else if (t.dataset.de) {
     openDeb(t.dataset.de);
-  } else if (t.dataset.dnew) {
-    openDeb('', t.dataset.dnew);
   } else if (t.dataset.dsal) {
     openSalda(t.dataset.dsal);
   } else if (t.dataset.dold !== undefined) {
