@@ -313,8 +313,6 @@ setTimeout(function () {
   .fab svg { width: 26px; height: 26px; }
 
   /* ---- viaggi ---- */
-  :root { --vpre: #7d72e0; --vdur: #1d9e75; --vpost: #d98a1f; }
-  @media (prefers-color-scheme: dark) { :root { --vpre: #958cf0; --vdur: #35c18f; --vpost: #f0a243; } }
   .movbtns { display: flex; gap: 6px; margin-bottom: -8px; }
   .movbtns .movbtn { margin-bottom: 0; padding: 9px 13px; }
   /* nome del viaggio accanto alla categoria, nell'elenco delle spese */
@@ -325,13 +323,13 @@ setTimeout(function () {
   .tlink { border: 0; background: none; padding: 8px 0; color: var(--accent); font-weight: 650; font-size: 15px; }
   .bigt.long { font-size: 27px; }
   .vsub { color: var(--muted); font-size: 14px; margin: -8px 4px 10px; }
-  .vbar { display: flex; gap: 3px; height: 10px; margin: 4px 0 10px; }
+  .vbar { display: flex; gap: 3px; height: 12px; margin: 4px 0 8px; }
+  .vbar + .hrow { border-top: 0; }
   .vbar i { display: block; border-radius: 4px; min-width: 5px; }
-  .vleg { display: flex; justify-content: space-between; gap: 10px; }
-  .vleg .l { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-  .vleg .l i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
-  .vleg b { font-weight: 650; }
-  .hrow .ic { width: 26px; height: 26px; border-radius: 8px; font-size: 14px; margin-right: 8px; vertical-align: middle; }
+  .vcat { align-items: center; }
+  .vcat i { display: inline-block; width: 11px; height: 11px; border-radius: 3.5px; margin-right: 10px; }
+  .vcat .e { display: inline-block; width: 25px; }
+  .vcat small { margin-left: 3px; font-size: 12.5px; color: var(--muted); }
   .dashbtn { display: block; width: 100%; border: 1px dashed var(--muted); background: none; color: var(--accent); font-weight: 650; border-radius: 14px; padding: 13px; margin-bottom: 14px; }
   .small { font-size: 13.5px; color: var(--muted); margin: 0 4px 14px; }
   /* scelta delle spese da aggiungere a un viaggio */
@@ -1478,14 +1476,14 @@ function rangeLbl(a, b, breve) {
 
 function tripStats(v) {
   const today = nowLocal().slice(0, 10), days = dayDiff(v.da, v.al) + 1;
-  const st = { L: [], pre: 0, dur: 0, post: 0, x: v.x || 0, days, done: days, fase: today < v.da ? 'prima' : today > v.al ? 'dopo' : 'ora' };
+  const st = { L: [], tot: v.x || 0, dur: 0, x: v.x || 0, days, done: days, fase: today < v.da ? 'prima' : today > v.al ? 'dopo' : 'ora' };
   S.sp.items.forEach(i => {
     if (i.v !== v.id) return;
     st.L.push(i);
-    st[i.d.slice(0, 10) < v.da ? 'pre' : inTrip(i.d, v) ? 'dur' : 'post'] += i.e || 0;
+    st.tot += i.e || 0;
+    if (inTrip(i.d, v)) st.dur += i.e || 0;
   });
   if (st.fase === 'ora') st.done = dayDiff(v.da, today) + 1;   // la media conta solo i giorni già passati
-  st.tot = st.pre + st.dur + st.post + st.x;
   const n = dayDiff(today, v.da);
   st.txt = st.fase === 'prima' ? (n === 1 ? 'parte domani' : 'parte tra ' + n + ' giorni') : st.fase === 'ora' ? 'giorno ' + st.done + ' di ' + days : days + (days === 1 ? ' giorno' : ' giorni');
   return st;
@@ -1514,18 +1512,18 @@ function renderViaggio() {
   let h = `<div class="trow"><button class="homepill back" data-sptab="viaggi">${IC.left}Viaggi</button><div class="tright"><button class="tlink" data-tripedit>Modifica</button>${eyeBtn()}</div></div>
     <div class="bigt${v.n.length > 20 ? ' long' : ''}">${esc(v.n)}</div><div class="vsub">${rangeLbl(v.da, v.al)} · ${st.txt}${v.nota ? '<br>' + esc(v.nota) : ''}</div>` + noteHtml();
   // la media conta solo le spese fatte durante il viaggio: con il volo dentro sarebbe falsata
-  const media = st.dur > 0 ? [st.dur / st.done, 'solo durante'] : solo && st.x > 0 ? [st.tot / st.days, 'tutto compreso'] : null;
+  const media = st.dur > 0 ? [st.dur / st.done, 'nei giorni del viaggio'] : solo && st.x > 0 ? [st.tot / st.days, 'tutto compreso'] : null;
   h += `<div class="hero sphero"><div><div class="lbl">${st.fase === 'dopo' ? 'Speso in tutto' : 'Speso finora'}</div><div class="big num">${eur2(st.tot)}</div>
       <div class="sub">${solo ? (st.x > 0 ? 'totale segnato a mano' : 'nessuna spesa ancora') : st.L.length + (st.L.length === 1 ? ' spesa' : ' spese')}</div></div>
     ${media ? `<div class="pace"><div class="p1 num">${eur(media[0])} al giorno</div><div class="p1b">${media[1]}</div></div>` : ''}</div>`;
   if (!solo && st.tot > 0) {
-    const seg = [['pre', 'Prima', '--vpre'], ['dur', 'Durante', '--vdur'], ['post', 'Dopo', '--vpost'], ['x', 'Altri costi', '--muted']].filter(s => s[0] !== 'x' || st.x > 0);
-    h += `<section class="card"><div class="vbar">${seg.filter(s => st[s[0]] > 0).map(s => `<i style="flex:${Math.round(st[s[0]] / st.tot * 1000)};background:var(${s[2]})"></i>`).join('')}</div>
-      <div class="vleg">${seg.map(s => `<div><div class="l"><i style="background:var(${s[2]})"></i>${s[1]}</div><b class="num">${eur(st[s[0]])}</b></div>`).join('')}</div></section>`;
+    // una barra divisa per categoria con sotto l'elenco, negli stessi colori della torta; i costi segnati a mano sono l'ultimo pezzo, grigio
     const by = {};
     st.L.forEach(i => { by[i.cat] = (by[i.cat] || 0) + (i.e || 0); });
-    h += `<section class="card"><div class="cardhead"><span>Per categoria</span></div>${Object.keys(by).sort((a, b) => by[b] - by[a]).map(c =>
-      `<div class="hrow"><span><span class="ic">${catIcon(c)}</span>${esc(c)}</span><span class="num">${eur2(by[c])}</span></div>`).join('')}</section>`;
+    const seg = Object.keys(by).sort((a, b) => by[b] - by[a]).map((c, k) => ({ n: c, e: by[c], ic: catIcon(c), col: PIE_COLORS[k] || PIE_GREY }));
+    if (st.x > 0) seg.push({ n: 'Altri costi', e: st.x, ic: '•', col: PIE_GREY });
+    h += `<section class="card"><div class="vbar">${seg.filter(s => s.e > 0).map(s => `<i style="flex:${Math.max(1, Math.round(s.e / st.tot * 1000))};background:${s.col}"></i>`).join('')}</div>${seg.map(s =>
+      `<div class="hrow vcat"><span><i style="background:${s.col}"></i><span class="e">${s.ic}</span>${esc(s.n)} <small>${fPct0.format(s.e / st.tot)}</small></span><span class="num">${eur2(s.e)}</span></div>`).join('')}</section>`;
   }
   if (tripCand(v).n) h += '<button class="dashbtn" data-tripadd>+ Aggiungi spese già fatte</button>';
   else if (solo && st.x > 0) h += '<div class="small">Le spese di quei giorni non sono nell\'app: c\'è solo il totale.</div>';
