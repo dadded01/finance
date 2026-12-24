@@ -292,6 +292,7 @@ setTimeout(function () {
     transform: scale(0); opacity: 0; transition: transform .2s ease, opacity .2s ease;
   }
   .delact svg { width: 22px; height: 22px; }
+  .delact span.off { width: 74px; height: 46px; border-radius: 13px; padding: 0 6px; background: var(--accent); font-size: 12.5px; font-weight: 650; line-height: 1.2; text-align: center; }
   .undo {
     position: fixed; left: 16px; right: 16px; bottom: calc(96px + var(--sb) - var(--gap)); z-index: 7; max-width: 528px; margin: 0 auto;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -516,7 +517,7 @@ setTimeout(function () {
     </button>
   </nav>
   <div class="sheet" id="form" hidden></div>
-  <div class="undo" id="undo" hidden><span>Spesa eliminata</span><button id="undobtn">Annulla</button></div>
+  <div class="undo" id="undo" hidden><span id="undotxt"></span><button id="undobtn">Annulla</button></div>
   <div class="toast" id="toast" role="status"></div>
   <div id="probe" style="position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)"></div>
 
@@ -1576,6 +1577,7 @@ function openTripAdd() {
 function addPicked() {
   const v = tripOf(S.spV), ids = [...S.vsel];
   if (!v || !ids.length) return;
+  ids.forEach(pendDrop);
   act({ k: 'vset', id: newId('e'), p: { id: v.id, add: ids } });
   S.spTab = 'vg'; S.anim = 'fade-in';
   render(); resetScroll();
@@ -1735,15 +1737,23 @@ function applyAct(d, o) {
   }
 }
 function act(o) { applyAct(S.sp, o); enqueue(o); }
+// spesa di un salvataggio in partenza, con il viaggio che verrà scritto (una copia: le modifiche dopo non la toccano)
+function savedItem(o) {
+  const it = Object.assign({}, o.it);
+  if (o.p.v) it.v = o.p.v; else if (o.p.v === '') delete it.v;
+  return it;
+}
 function applyOut(d) {
   outbox.forEach(o => {
     applyAct(d, o);
-    if (o.k === 'save') putItem(d.items, o.it);
+    if (o.k === 'save') putItem(d.items, savedItem(o));
     if (o.k === 'del') d.items = d.items.filter(i => i.id !== o.id);
     const pid = o.k === 'scarta' ? o.id : o.p && o.p.pid;
     if (pid) d.pending = (d.pending || []).filter(x => x.p !== pid);
   });
-  if (S.pend) d.items = d.items.filter(i => i.id !== S.pend.it.id);   // eliminata, ancora annullabile
+  // eliminata o tolta da un viaggio, ancora annullabile
+  if (S.pend && S.pend.un) d.items.forEach(i => { if (i.id === S.pend.it.id) delete i.v; });
+  else if (S.pend) d.items = d.items.filter(i => i.id !== S.pend.it.id);
   return d;
 }
 function enqueue(o) {
@@ -1784,7 +1794,7 @@ async function flushOut() {
       toast('Quella spesa non c\'è più nel foglio: modifica non salvata.');
     } else if (o.k === 'save') {
       const later = outbox.some(x => x.id === o.id);
-      if (S.sp && !later && S.sp.items.some(i => i.id === r.id)) { putItem(S.sp.items, r); outbox.forEach(x => applyAct(S.sp, x)); }
+      if (S.sp && !later && S.sp.items.some(i => i.id === r.id)) { putItem(S.sp.items, r); applyOut(S.sp); }
       if (!later) toast(o.p.nuova ? 'Spesa salvata' : 'Spesa aggiornata');
     }
   }
@@ -1950,7 +1960,10 @@ function renderMovimenti(items, viaggio) {
     const dtot = g.list.reduce((t, i) => t + (i.e || 0), 0);
     h += `<section class="card"><div class="cardhead"><span>${GIORNI[dt.getDay()]} ${viaggio ? dayLbl(g.d) : dt.getDate()}</span><span class="muted num" style="font-weight:500">${eur2(dtot)}</span></div>`;
     const tag = i => { const v = viaggio ? null : tripOf(i.v); return v ? `<span class="vtag">${esc(v.n)}</span>` : ''; };
-    h += g.list.map(i => `<div class="swipe"><button class="delact" data-del="${esc(i.id)}" aria-label="Elimina spesa"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span></button><button class="mv" data-edit="${esc(i.id)}">
+    // scorrendo una riga: il cestino nelle liste, "Togli dal viaggio" nella pagina di un viaggio (la spesa resta nel mese)
+    const swBtn = i => viaggio ? `<button class="delact" data-untrip="${esc(i.id)}"><span class="off">Togli dal viaggio</span></button>`
+      : `<button class="delact" data-del="${esc(i.id)}" aria-label="Elimina spesa"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span></button>`;
+    h += g.list.map(i => `<div class="swipe">${swBtn(i)}<button class="mv" data-edit="${esc(i.id)}">
         <span class="ic">${catIcon(i.cat)}</span>
         <span class="mid"><div class="t1 wt"><span>${esc(i.cat)}</span>${tag(i)}</div><div class="t2">${i.d.slice(11, 16)}${i.n ? ' · ' + esc(i.n) : ''}${i.w ? ` · <span class="wait">${S.outErr ? 'da inviare' : 'in invio…'}</span>` : ''}</div></span>
         <span class="r num"><div class="t1">${money(i.a, i.c)}</div>${i.c !== 'EUR' && i.e !== null ? `<div class="t2">${eur2(i.e)}</div>` : ''}</span>
@@ -2285,6 +2298,7 @@ function saveForm() {
   if (f.pid && !f.fx) p.pid = f.pid;
   const o = f.orig, v = hasV() ? f.v : (o && o.v) || '';
   if (o && o.d === p.d && o.a === p.a && o.c === p.c && o.cat === p.cat && o.n === p.n && (o.v || '') === v) { closeForm(); return; }
+  pendDrop(p.id);
   // controvalore provvisorio, finché il foglio non risponde con quello vero (cambio BCE del giorno)
   const r = rateGuess(p.c);
   const e = o && o.a === p.a && o.c === p.c && o.d.slice(0, 10) === p.d.slice(0, 10) ? o.e : r ? Math.round(p.a / r * 100) / 100 : null;
@@ -2303,7 +2317,9 @@ function saveForm() {
 function deleteForm() {
   const f = S.form;
   if (f && f.k) { f.k === 'v' ? deleteTrip() : deleteDeb(); return; }
-  if (!f || !f.id || !confirm('Eliminare questa spesa?')) return;
+  if (!f || !f.id) return;
+  const v = tripOf(f.orig && f.orig.v);
+  if (!confirm('Eliminare questa spesa?' + (v ? ' Sparisce sia dal mese sia dal viaggio ' + v.n + '.' : ''))) return;
   S.sp.items = S.sp.items.filter(i => i.id !== f.id);
   closeForm();
   enqueue({ k: 'del', id: f.id });
@@ -2524,27 +2540,54 @@ document.addEventListener('pointerup', endSwipe);
 document.addEventListener('pointercancel', () => { if (sw && sw.horiz) endSwipe(); else sw = null; });
 
 // eliminazione subito visibile, inviata al foglio dopo 4 secondi (in tempo per "Annulla")
-function swipeDelete(id) {
-  const it = S.sp.items.find(i => i.id === id);
-  if (!it) return;
-  commitDelete();
+// S.pend = { it: spesa, un: viaggio da cui è stata tolta (vuoto = spesa eliminata), timer }
+function pendStart(it, un, msg) {
   openRow = null;
-  S.sp.items = S.sp.items.filter(i => i.id !== id);
-  S.pend = { it, timer: setTimeout(commitDelete, 4000) };
+  S.pend = { it, un, timer: setTimeout(commitDelete, 4000) };
+  $('undotxt').textContent = msg;
   $('undo').hidden = false;
   render();
 }
-function commitDelete() {
+function pendEnd() {
   const p = S.pend;
+  if (p) { clearTimeout(p.timer); S.pend = null; $('undo').hidden = true; }
+  return p;
+}
+// una scelta nuova sul viaggio della stessa spesa vale più del "Togli dal viaggio" ancora in attesa
+const pendDrop = id => { if (S.pend && S.pend.un && S.pend.it.id === id) pendEnd(); };
+function swipeDelete(id) {
+  const it = S.sp.items.find(i => i.id === id), v = it && tripOf(it.v);
+  if (!it) return;
+  commitDelete();
+  S.sp.items = S.sp.items.filter(i => i.id !== id);
+  pendStart(it, '', v ? 'Spesa eliminata, anche dal viaggio ' + v.n : 'Spesa eliminata');
+}
+// dalla pagina di un viaggio: la spesa resta nel mese, perde solo l'etichetta
+function swipeUntrip(id) {
+  const it = S.sp.items.find(i => i.id === id);
+  if (!it || !it.v) return;
+  commitDelete();
+  const un = it.v;
+  delete it.v;
+  pendStart(it, un, 'Tolta dal viaggio, resta nel mese');
+}
+function commitDelete() {
+  const p = pendEnd();
   if (!p) return;
-  clearTimeout(p.timer); S.pend = null; $('undo').hidden = true;
-  enqueue({ k: 'del', id: p.it.id });
+  if (!p.un) { enqueue({ k: 'del', id: p.it.id }); return; }
+  // i dati sono quelli di adesso; se nel frattempo le hai ridato un viaggio, o è stata eliminata, non c'è niente da inviare
+  const i = S.sp && S.sp.items.find(x => x.id === p.it.id);
+  if (!i || i.v) return;
+  const it = Object.assign({}, i, { w: 1 });
+  putItem(S.sp.items, it);
+  enqueue({ k: 'save', id: i.id, p: { id: i.id, nuova: false, d: i.d, a: i.a, c: i.c, cat: i.cat, n: i.n, v: '' }, it });
 }
 function undoDelete() {
-  const p = S.pend;
+  const p = pendEnd();
   if (!p) return;
-  clearTimeout(p.timer); S.pend = null; $('undo').hidden = true;
-  putItem(S.sp.items, p.it); render();
+  if (!p.un) putItem(S.sp.items, p.it);
+  else { const i = S.sp.items.find(x => x.id === p.it.id); if (i) i.v = p.un; }
+  render();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) commitDelete(); });
 
@@ -2565,6 +2608,7 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.bankconnect) { bankConnect(t.dataset.bankconnect); return; }
   if (t.dataset.del) { swipeDelete(t.dataset.del); return; }
+  if (t.dataset.untrip) { swipeUntrip(t.dataset.untrip); return; }
   if (t.id === 'undobtn') { undoDelete(); return; }
   if (t.dataset.eye !== undefined) {
     S.hidden = !S.hidden; render();
