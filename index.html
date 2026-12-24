@@ -311,6 +311,59 @@ setTimeout(function () {
   .fab[hidden] { display: none; }
   .fab svg { width: 26px; height: 26px; }
 
+  /* ---- viaggi ---- */
+  :root { --vpre: #7d72e0; --vdur: #1d9e75; --vpost: #d98a1f; }
+  @media (prefers-color-scheme: dark) { :root { --vpre: #958cf0; --vdur: #35c18f; --vpost: #f0a243; } }
+  .movbtns { display: flex; gap: 6px; margin-bottom: -8px; }
+  .movbtns .movbtn { margin-bottom: 0; padding: 9px 13px; }
+  /* nome del viaggio accanto alla categoria, nell'elenco delle spese */
+  .mv .wt { display: flex; align-items: center; }
+  .mv .wt > span:first-child { flex: 0 0 auto; }
+  .vtag { flex: 0 1 auto; min-width: 0; margin-left: 7px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tright { display: flex; align-items: center; gap: 14px; }
+  .tlink { border: 0; background: none; padding: 8px 0; color: var(--accent); font-weight: 650; font-size: 15px; }
+  .bigt.long { font-size: 27px; }
+  .vsub { color: var(--muted); font-size: 14px; margin: -8px 4px 10px; }
+  .vbar { display: flex; gap: 3px; height: 10px; margin: 4px 0 10px; }
+  .vbar i { display: block; border-radius: 4px; min-width: 5px; }
+  .vleg { display: flex; justify-content: space-between; gap: 10px; }
+  .vleg .l { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .vleg .l i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .vleg b { font-weight: 650; }
+  .hrow .ic { width: 26px; height: 26px; border-radius: 8px; font-size: 14px; margin-right: 8px; vertical-align: middle; }
+  .dashbtn { display: block; width: 100%; border: 1px dashed var(--muted); background: none; color: var(--accent); font-weight: 650; border-radius: 14px; padding: 13px; margin-bottom: 14px; }
+  .small { font-size: 13.5px; color: var(--muted); margin: 0 4px 14px; }
+  /* scelta delle spese da aggiungere a un viaggio */
+  .pk { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 10px 0; text-align: left; }
+  .pk:first-of-type { border-top: 0; }
+  .pk .ck { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); color: transparent; display: grid; place-items: center; }
+  .pk .ck svg { width: 14px; height: 14px; }
+  .pk.on .ck { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pk .mid { flex: 1; min-width: 0; }
+  .pk .t1 { font-weight: 550; }
+  .pk .t2 { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pk .r { text-align: right; flex: 0 0 auto; }
+  .savebar.pick { bottom: calc(-1 * var(--gap)); padding-bottom: calc(10px + var(--sb)); }
+
+  /* ---- debiti e crediti ---- */
+  .dtot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .dtot .card { margin: 0; }
+  .dtot .l { font-size: 13px; color: var(--muted); }
+  .dtot .v { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .dhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 2px 0; text-align: left; }
+  .dhead .l { min-width: 0; }
+  .dhead .nm { display: block; font-weight: 650; font-size: 16px; }
+  .dhead small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dhead .r { flex: 0 0 auto; text-align: right; font-weight: 650; }
+  .drow { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 11px 0; text-align: left; }
+  .dhead + .drow { margin-top: 10px; }
+  .cardhead + .drow { border-top: 0; }
+  .drow .l { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drow small { display: block; font-size: 12.5px; color: var(--muted); }
+  .dact .movbtn { margin: 0; padding: 9px 16px; }
+  .dact { display: flex; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 2px; }
+  .pace .p3 { font-weight: 400; color: var(--muted); }
+
   /* ---- modulo spesa ---- */
   .sheet { position: fixed; inset: 0; bottom: calc(-1 * var(--gap)); z-index: 8; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: none; }
   .sheet[hidden] { display: none; }
@@ -355,6 +408,22 @@ setTimeout(function () {
   .btn.later { display: block; width: 100%; margin-top: 8px; padding: 12px; background: none; color: var(--muted); }
   .shead .homepill.discard { background: rgba(208, 56, 56, .12); color: var(--neg); }
   @media (prefers-color-scheme: dark) { .shead .homepill.discard { background: rgba(255, 107, 107, .14); } }
+
+  /* viaggio della spesa, nomi già usati nei debiti: pulsanti in fila che scorrono di lato */
+  .vchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .vchips::-webkit-scrollbar { display: none; }
+  .vchips button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 13px; font-size: 14px; white-space: nowrap; }
+  .vchips button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .frow { display: flex; justify-content: space-between; align-items: baseline; }
+  .vchips small { color: var(--muted); font-size: 12.5px; }
+  .vchips button.on small { color: inherit; font-weight: 400; }
+  .vchips.names { margin-top: 8px; }
+  .flink { border: 0; background: none; padding: 8px 4px; margin: -8px 0; color: var(--accent); font-size: 13.5px; text-transform: none; letter-spacing: 0; }
+  .flink[hidden] { display: none; }
+  .f2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .fnote { font-size: 13px; color: var(--muted); margin: 6px 4px 0; }
+  .seg.wide { margin-bottom: 12px; }
+  .seg.wide button { flex: 1; padding: 9px 10px; font-size: 15px; }
 
   /* ---- accesso ---- */
   .login { min-height: 72vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 0 12px; }
@@ -423,6 +492,10 @@ setTimeout(function () {
     <div><div class="sb1 num" id="sbtot"></div><div class="sb2" id="sbinfo"></div></div>
     <button class="btn" id="save" disabled>Salva</button>
   </div>
+  <div id="pickbar" class="savebar pick" hidden>
+    <div><div class="sb1 num" id="pktot"></div><div class="sb2" id="pkinfo"></div></div>
+    <button class="btn" id="pkok" disabled>Aggiungi</button>
+  </div>
   <button class="fab" id="fab" hidden aria-label="Aggiungi spesa">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
@@ -463,6 +536,7 @@ const NOMI = { 'LIQUIDITY': 'Liquidità', 'STOCKS': 'Azioni', 'INV SICURI': 'Inv
 
 const S = { pendSeen: new Set(), spAt: 0, data: null, dataErr: null, view: 'start', hidden: true, month: 0, hMonth: 0, edits: {}, range: 12, saving: false,
             sp: null, spErr: null, spLoading: false, spMonth: '', spTab: 'main', spCat: null, lastCur: 'DKK', form: null, spFresh: false,
+            spV: null, vsel: new Set(), vmore: false, dbOpen: null, dbOld: false, pendAll: false,
             loginMsg: '', ret: '', typed: {}, years: {}, stale: false, staleErr: '', spNote: '', outErr: '', later: new Set(), anim: '',
             bank: { st: null, at: 0, stErr: '', calc: null, busy: false, loading: false, err: '' }, bankCb: null };
 const $ = id => document.getElementById(id);
@@ -611,7 +685,7 @@ function renderLogin() {
     <div class="stitle">Finanze</div>
     <div class="muted">Accedi con il tuo account Google per vedere i tuoi dati.</div>
     ${S.loginMsg ? `<div class="neg" style="margin-top:6px">${esc(S.loginMsg)}</div>` : ''}
-    ${outbox.length ? `<div class="muted" style="margin-top:6px">${outbox.length === 1 ? 'Una modifica alle spese verrà inviata' : outbox.length + ' modifiche alle spese verranno inviate'} dopo l'accesso.</div>` : ''}
+    ${outbox.length ? `<div class="muted" style="margin-top:6px">${outbox.length === 1 ? 'Una modifica verrà inviata' : outbox.length + ' modifiche verranno inviate'} dopo l'accesso.</div>` : ''}
     <button class="gbtn" id="glogin">${G_ICON}Accedi con Google</button>
   </div>`;
 }
@@ -682,7 +756,7 @@ async function load(year, silent) {
     S.dataErr = null; S.staleErr = ''; S.stale = false; S.dataAt = Date.now();
     setData(d);
     cacheSave();
-    if (redo && S.view !== 'spese' && S.view !== 'login') render();
+    if (redo && !isSp() && S.view !== 'login') render();
   } catch (e) {
     if (seq !== S.loadSeq || e.auth) return;
     const msg = e.message || String(e);
@@ -690,7 +764,7 @@ async function load(year, silent) {
     else if (S.stale) S.staleErr = msg;
     else if (silent) return;
     else toast('Errore: ' + msg);
-    if (S.view !== 'spese' && S.view !== 'login') render();
+    if (!isSp() && S.view !== 'login') render();
   } finally {
     sync(-1);
   }
@@ -744,6 +818,7 @@ function changes() {
 
 /* ---------- render ---------- */
 const isNet = () => ['home', 'history', 'input'].includes(S.view);
+const isSp = () => S.view === 'spese' || S.view === 'debiti';   // pagine con i dati di getSpese
 const eyeBtn = () => `<button class="eye" data-eye aria-label="${S.hidden ? 'Mostra gli importi' : 'Nascondi gli importi'}">${S.hidden
   ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>'
   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>`;
@@ -762,7 +837,7 @@ function paint() {
   openRow = null; S.spDirty = false;
   requestAnimationFrame(updateFloat);
   document.body.classList.toggle('hide', S.hidden);
-  document.body.classList.toggle('vspese', S.view === 'spese');
+  document.body.classList.toggle('vspese', isSp());
   document.body.classList.toggle('vinput', S.view === 'input');
   document.documentElement.classList.toggle('net', isNet());
   document.body.classList.toggle('vnet', isNet());
@@ -770,11 +845,15 @@ function paint() {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === S.view));
   $('tabs').hidden = !isNet();
   $('savebar').hidden = S.view !== 'input' || !S.data || S.stale;
-  $('fab').hidden = S.view !== 'spese';
+  $('fab').hidden = !isSp() || (S.view === 'debiti' && !hasD());
+  $('pickbar').hidden = true;
   if (S.view === 'login') { $('app').innerHTML = renderLogin(); return; }
   if (S.view === 'start') { $('app').innerHTML = renderStart(); return; }
+  if (S.view === 'debiti') { $('app').innerHTML = renderDebiti(); $('fab').setAttribute('aria-label', 'Aggiungi voce'); return; }
   if (S.view === 'spese') {
     $('app').innerHTML = renderSpese();
+    $('fab').setAttribute('aria-label', S.spTab === 'viaggi' ? 'Nuovo viaggio' : 'Aggiungi spesa');
+    if (S.spTab === 'vadd') { $('fab').hidden = true; $('pickbar').hidden = false; pickLive(); }
     // cambio mese: il contenuto entra scorrendo dal lato giusto
     if (S.spDir && $('mbody')) {
       const c = S.spDir > 0 ? 'in-next' : 'in-prev';
@@ -1286,7 +1365,7 @@ function renderStart() {
       <span class="goic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
       <span class="gol"><span class="gon">Spese</span><span class="gov num">${sv}</span><span class="gos num">${ss}</span></span>${chev}
     </button>
-    ${pendBtn()}${noteHtml()}
+    ${debBtn()}${pendBtn()}${noteHtml()}
   </div>`;
 }
 
@@ -1318,6 +1397,7 @@ const canMonth = dir => !!S.sp && (dir > 0 ? S.spMonth < lastMonth() : S.spMonth
  * di mese, ora compresa: l'affitto del 1° c'è anche nel solito, quindi non sfasa il confronto).
  * Proiezione = speso finora + quello che di solito spendi da questo punto a fine mese.
  * Mesi passati: totale del mese contro il mese tipico dei 6 mesi prima.
+ * Le spese di un viaggio restano fuori dal confronto (non sono "il solito"), ma contano nella proiezione.
  * Provato sui mesi gen–ott 2026: la proiezione sbaglia in media di ~180 €, quella "lineare" di migliaia
  * a inizio mese (per via dell'affitto). */
 const PACE_MONTHS = 6, PACE_MIN = 3;
@@ -1330,7 +1410,13 @@ function paceInfo(k) {
   const now = curMonthKey();
   if (!S.sp || k > now) return null;
   const byMonth = {};
-  S.sp.items.forEach(i => { if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(i.d)) (byMonth[i.d.slice(0, 7)] = byMonth[i.d.slice(0, 7)] || []).push(i); });
+  let trips = 0;   // € dei viaggi in questo mese
+  S.sp.items.forEach(i => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(i.d)) return;
+    const m = i.d.slice(0, 7);
+    if (!tripOf(i.v)) (byMonth[m] = byMonth[m] || []).push(i);
+    else if (m === k) trips += i.e || 0;
+  });
   const ref = [];
   for (let n = 1; n <= PACE_MONTHS; n++) { const r = keyAdd(k, -n); if (byMonth[r]) ref.push(r); }
   if (ref.length < PACE_MIN) return null;
@@ -1338,12 +1424,12 @@ function paceInfo(k) {
   const sum = (list, upTo) => (list || []).reduce((t, i) => t + (upTo === undefined || monthFrac(i.d) <= upTo ? (i.e || 0) : 0), 0);
   const spent = sum(byMonth[k]);
   const typTot = median(ref.map(r => sum(byMonth[r])));
-  if (k < now) return { past: true, spent, typ: typTot, diff: spent - typTot, span, n: ref.length };
+  if (k < now) return { past: true, spent, typ: typTot, diff: spent - typTot, span, n: ref.length, trips };
   const t = new Date();
   const f = (t.getDate() - 1 + (t.getHours() * 60 + t.getMinutes()) / 1440) / daysIn(k);
   const typTo = median(ref.map(r => sum(byMonth[r], f)));
   const rest = median(ref.map(r => sum(byMonth[r]) - sum(byMonth[r], f)));
-  return { past: false, spent, typ: typTo, typTot, diff: spent - typTo, proj: spent + rest, span, n: ref.length };
+  return { past: false, spent, typ: typTo, typTot, diff: spent - typTo, proj: spent + trips + rest, span, n: ref.length, trips };
 }
 
 // due righe a destra del totale: "▼ 110 € meno del solito" (con gli importi nascosti in %) e la proiezione
@@ -1357,7 +1443,216 @@ function paceHtml(k) {
   const p1b = dir === 'even' ? 'con il solito' : (dir === 'up' ? 'più' : 'meno') + ' del solito';
   // mesi passati: solo la differenza; mese in corso: anche la proiezione a fine mese
   const p2 = p.past ? '' : `<div class="p2 num">fine mese ≈ ${eur(p.proj)}</div>`;
-  return `<div class="pace ${dir}"><div class="p1 num">${p1}</div><div class="p1b">${p1b}</div>${p2}</div>`;
+  return `<div class="pace ${dir}"><div class="p1 num">${p1}</div><div class="p1b">${p1b}${p.trips > 0 ? '<br><span class="p3">viaggi esclusi</span>' : ''}</div>${p2}</div>`;
+}
+
+/* =====================================================================
+ *  VIAGGI
+ *  Un viaggio è un'etichetta sulle spese (campo v): non ne cambia né la categoria né il mese.
+ *  S.sp.viaggi = [{ id, n: nome, da, al, x: € che non sono tra le spese, nota }]
+ *  Se lo script del foglio è di prima dei viaggi il campo non arriva, e questa parte resta nascosta.
+ * ===================================================================== */
+const FISSE = ['Affitto', 'Spese fisse'];   // mai etichettate da sole; sono anche quelle riproposte ogni mese
+const TRIP_TABS = ['viaggi', 'vg', 'vadd'];  // schede delle Spese: elenco dei viaggi, un viaggio (S.spV), spese da aggiungergli
+const hasV = () => !!(S.sp && S.sp.viaggi);
+const tripOf = id => (hasV() && id && S.sp.viaggi.find(v => v.id === id)) || null;
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const isDay = d => /^20\d{2}-\d{2}-\d{2}$/.test(d);
+const dayAdd = (d, n) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)).toISOString().slice(0, 10);
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00Z') - Date.parse(a + 'T00:00Z')) / 864e5);   // giorni da a a b
+// dal primo giorno alle 6 del mattino dopo l'ultimo: una spesa fatta di notte appartiene alla sera prima
+const inTrip = (d, v) => d.slice(0, 10) >= v.da && d < dayAdd(v.al, 1) + 'T06:00';
+
+// "12 dic", con l'anno se non è quello in corso
+const dayLbl = d => +d.slice(8, 10) + ' ' + MESI_B[+d.slice(5, 7) - 1].toLowerCase() + (d.slice(0, 4) === nowLocal().slice(0, 4) ? '' : ' ' + d.slice(0, 4));
+// "10–16 agosto 2026", "23 giugno – 5 luglio 2026"; breve = mesi abbreviati senza anno
+function rangeLbl(a, b, breve) {
+  const m = d => (breve ? MESI_B : MESI)[+d.slice(5, 7) - 1].toLowerCase(), g = d => +d.slice(8, 10), y = d => breve ? '' : ' ' + d.slice(0, 4);
+  if (a === b) return g(a) + ' ' + m(a) + y(a);
+  if (a.slice(0, 7) === b.slice(0, 7)) return g(a) + '–' + g(b) + ' ' + m(a) + y(a);
+  return g(a) + ' ' + m(a) + (a.slice(0, 4) === b.slice(0, 4) ? '' : y(a)) + ' – ' + g(b) + ' ' + m(b) + y(b);
+}
+
+function tripStats(v) {
+  const today = nowLocal().slice(0, 10), days = dayDiff(v.da, v.al) + 1;
+  const st = { L: [], pre: 0, dur: 0, post: 0, x: v.x || 0, days, done: days, fase: today < v.da ? 'prima' : today > v.al ? 'dopo' : 'ora' };
+  S.sp.items.forEach(i => {
+    if (i.v !== v.id) return;
+    st.L.push(i);
+    st[i.d.slice(0, 10) < v.da ? 'pre' : inTrip(i.d, v) ? 'dur' : 'post'] += i.e || 0;
+  });
+  if (st.fase === 'ora') st.done = dayDiff(v.da, today) + 1;   // la media conta solo i giorni già passati
+  st.tot = st.pre + st.dur + st.post + st.x;
+  const n = dayDiff(today, v.da);
+  st.txt = st.fase === 'prima' ? (n === 1 ? 'parte domani' : 'parte tra ' + n + ' giorni') : st.fase === 'ora' ? 'giorno ' + st.done + ' di ' + days : days + (days === 1 ? ' giorno' : ' giorni');
+  return st;
+}
+
+function renderViaggi() {
+  const all = S.sp.viaggi.map(v => ({ v, st: tripStats(v) }));
+  const now = all.filter(x => x.st.fase !== 'dopo').sort((a, b) => a.v.da < b.v.da ? -1 : 1);
+  const old = all.filter(x => x.st.fase === 'dopo').sort((a, b) => a.v.da < b.v.da ? 1 : -1);
+  let h = subbar('Viaggi') + noteHtml();
+  if (!all.length) return h + '<div class="state">Nessun viaggio.<br>Tocca + per crearne uno.</div>';
+  const row = ({ v, st }) => `<button class="cat" data-trip="${esc(v.id)}">
+      <div class="catrow"><span class="catname">${esc(v.n)}</span><span class="num catv">${eur(st.tot)}${IC.right}</span></div>
+      <div class="catsub"><span>${rangeLbl(v.da, v.al, true)}</span><span>${st.txt}</span></div>
+    </button>`;
+  const card = (t, L, tot) => `<section class="card"><div class="cardhead"><span>${t}</span>${tot ? `<span class="num btot">${eur(L.reduce((s, x) => s + x.st.tot, 0))}</span>` : ''}</div>${L.map(row).join('')}</section>`;
+  if (now.length) h += card(now.some(x => x.st.fase === 'ora') ? 'In corso' : 'In arrivo', now);
+  [...new Set(old.map(x => x.v.da.slice(0, 4)))].forEach(y => { h += card(y, old.filter(x => x.v.da.slice(0, 4) === y), true); });
+  return h;
+}
+
+function renderViaggio() {
+  const v = tripOf(S.spV);
+  if (!v) { S.spTab = 'viaggi'; return renderViaggi(); }
+  const st = tripStats(v), solo = !st.L.length;   // solo = senza spese collegate (es. segnato soltanto con il totale)
+  let h = `<div class="trow"><button class="homepill back" data-sptab="viaggi">${IC.left}Viaggi</button><div class="tright"><button class="tlink" data-tripedit>Modifica</button>${eyeBtn()}</div></div>
+    <div class="bigt${v.n.length > 20 ? ' long' : ''}">${esc(v.n)}</div><div class="vsub">${rangeLbl(v.da, v.al)} · ${st.txt}${v.nota ? '<br>' + esc(v.nota) : ''}</div>` + noteHtml();
+  // la media conta solo le spese fatte durante il viaggio: con il volo dentro sarebbe falsata
+  const media = st.dur > 0 ? [st.dur / st.done, 'solo durante'] : solo && st.x > 0 ? [st.tot / st.days, 'tutto compreso'] : null;
+  h += `<div class="hero sphero"><div><div class="lbl">${st.fase === 'dopo' ? 'Speso in tutto' : 'Speso finora'}</div><div class="big num">${eur2(st.tot)}</div>
+      <div class="sub">${solo ? (st.x > 0 ? 'totale segnato a mano' : 'nessuna spesa ancora') : st.L.length + (st.L.length === 1 ? ' spesa' : ' spese')}</div></div>
+    ${media ? `<div class="pace"><div class="p1 num">${eur(media[0])} al giorno</div><div class="p1b">${media[1]}</div></div>` : ''}</div>`;
+  if (!solo && st.tot > 0) {
+    const seg = [['pre', 'Prima', '--vpre'], ['dur', 'Durante', '--vdur'], ['post', 'Dopo', '--vpost'], ['x', 'Altri costi', '--muted']].filter(s => s[0] !== 'x' || st.x > 0);
+    h += `<section class="card"><div class="vbar">${seg.filter(s => st[s[0]] > 0).map(s => `<i style="flex:${Math.round(st[s[0]] / st.tot * 1000)};background:var(${s[2]})"></i>`).join('')}</div>
+      <div class="vleg">${seg.map(s => `<div><div class="l"><i style="background:var(${s[2]})"></i>${s[1]}</div><b class="num">${eur(st[s[0]])}</b></div>`).join('')}</div></section>`;
+    const by = {};
+    st.L.forEach(i => { by[i.cat] = (by[i.cat] || 0) + (i.e || 0); });
+    h += `<section class="card"><div class="cardhead"><span>Per categoria</span></div>${Object.keys(by).sort((a, b) => by[b] - by[a]).map(c =>
+      `<div class="hrow"><span><span class="ic">${catIcon(c)}</span>${esc(c)}</span><span class="num">${eur2(by[c])}</span></div>`).join('')}</section>`;
+  }
+  if (tripCand(v).n) h += '<button class="dashbtn" data-tripadd>+ Aggiungi spese già fatte</button>';
+  else if (solo && st.x > 0) h += '<div class="small">Le spese di quei giorni non sono nell\'app: c\'è solo il totale.</div>';
+  if (solo) return h;
+  return h + renderMovimenti(st.L.reverse().sort((a, b) => b.d < a.d ? -1 : b.d > a.d ? 1 : 0), true);
+}
+
+/* ---------- spese già fatte da aggiungere a un viaggio ---------- */
+// quelle nei giorni del viaggio, i voli dell'anno prima e, a richiesta, le altre dei giorni vicini
+function tripCand(v) {
+  const day = i => i.d.slice(0, 10), up = L => L.sort((a, b) => a.d < b.d ? -1 : 1);
+  const free = S.sp.items.filter(i => !tripOf(i.v) && !FISSE.includes(i.cat) && isDay(day(i)));
+  const dur = up(free.filter(i => inTrip(i.d, v)));
+  const voli = up(free.filter(i => i.cat === 'Voli' && day(i) < v.da && dayDiff(day(i), v.da) <= 365));
+  const vic = up(free.filter(i => i.cat !== 'Voli' && !inTrip(i.d, v) && (day(i) < v.da ? dayDiff(day(i), v.da) <= 45 : dayDiff(v.al, day(i)) <= 15)));
+  return { dur, voli, vic, n: dur.length + voli.length + vic.length };
+}
+
+function renderTripAdd() {
+  const v = tripOf(S.spV);
+  if (!v) { S.spTab = 'viaggi'; return renderViaggi(); }
+  const c = tripCand(v);
+  const row = i => `<button class="pk${S.vsel.has(i.id) ? ' on' : ''}" data-pick="${esc(i.id)}" aria-pressed="${S.vsel.has(i.id)}">
+      <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
+      <span class="mid"><div class="t1">${esc(i.cat)}</div><div class="t2">${dayLbl(i.d)}, ${i.d.slice(11, 16)}${i.n ? ' · ' + esc(i.n) : ''}</div></span>
+      <span class="r num"><div class="t1">${money(i.a, i.c)}</div>${i.c !== 'EUR' && i.e !== null ? `<div class="t2">${eur2(i.e)}</div>` : ''}</span></button>`;
+  const sec = (t, L) => L.length ? `<section class="card"><div class="cardhead"><span>${t}</span></div>${L.map(row).join('')}</section>` : '';
+  let h = subbar('Aggiungi spese', 'vg', 'Viaggio') + `<div class="vsub">${esc(v.n)}, ${rangeLbl(v.da, v.al)}</div>`;
+  if (!c.n) return h + '<div class="state">Nessuna spesa da aggiungere.</div>';
+  h += sec('Nei giorni del viaggio', c.dur) + sec('Voli dei mesi prima', c.voli);
+  if (S.vmore) h += sec('Altre spese dei giorni vicini', c.vic);
+  else if (c.vic.length) h += `<button class="dashbtn" data-vmore>Mostra anche le spese vicine (${c.vic.length})</button>`;
+  return h;
+}
+function pickLive() {
+  const L = S.sp.items.filter(i => S.vsel.has(i.id));
+  $('pktot').textContent = eur(L.reduce((t, i) => t + (i.e || 0), 0));
+  $('pkinfo').textContent = L.length + (L.length === 1 ? ' spesa scelta' : ' spese scelte');
+  $('pkok').disabled = !L.length;
+}
+function openTripAdd() {
+  const v = tripOf(S.spV);
+  if (!v) return;
+  // già scelte quelle dei giorni del viaggio, la prima volta; poi quelle rimaste fuori le hai escluse tu
+  S.vsel = new Set(S.sp.items.some(i => i.v === v.id && inTrip(i.d, v)) ? [] : tripCand(v).dur.map(i => i.id));
+  S.vmore = false; S.spTab = 'vadd'; S.anim = 'fade-in';
+  render(); resetScroll();
+}
+function addPicked() {
+  const v = tripOf(S.spV), ids = [...S.vsel];
+  if (!v || !ids.length) return;
+  act({ k: 'vset', id: newId('e'), p: { id: v.id, add: ids } });
+  S.spTab = 'vg'; S.anim = 'fade-in';
+  render(); resetScroll();
+  toast(ids.length === 1 ? 'Spesa aggiunta al viaggio' : ids.length + ' spese aggiunte al viaggio');
+}
+
+/* ---------- viaggio di una spesa, nel modulo ---------- */
+// spesa nuova: nei giorni di un viaggio l'etichetta si mette da sola, finché non la scegli tu
+function autoTrip(f) {
+  if (!hasV() || f.id || f.vt) return;
+  const v = FISSE.includes(f.cat) || !f.d ? null : S.sp.viaggi.find(x => inTrip(f.d, x));
+  f.v = v ? v.id : '';
+}
+// la riga dei viaggi si vede quando serve; altrimenti c'è solo "+ viaggio" accanto a Nota
+const tripAsk = f => hasV() && (f.vo || !!f.v || f.cat === 'Voli' || S.sp.viaggi.some(x => inTrip(f.d, x)));
+function tripLive() {
+  const f = S.form, box = $('fvia');
+  if (!box) return;
+  let h = '';
+  if (tripAsk(f)) {
+    const d = f.d.slice(0, 10), far = x => d < x.da ? dayDiff(d, x.da) : d > x.al ? dayDiff(x.al, d) : 0;
+    // quelli in corso, i prossimi (per un volo fino a un anno prima) e quelli finiti da poco
+    const L = S.sp.viaggi.filter(x => x.id === f.v || (isDay(d) && (inTrip(f.d, x) || (d < x.da ? far(x) <= (f.cat === 'Voli' ? 365 : 120) : far(x) <= 45))))
+      .sort((a, b) => (b.id === f.v) - (a.id === f.v) || far(a) - far(b)).slice(0, 5).sort((a, b) => far(a) - far(b));
+    h = `<div class="flabel">Per un viaggio?</div><div class="vchips">${L.map(x => `<button data-fv="${esc(x.id)}" class="${f.v === x.id ? 'on' : ''}">${f.v === x.id ? '✓ ' : ''}${esc(x.n)} <small>${rangeLbl(x.da, x.al, true)}</small></button>`).join('')}
+      <button data-fv="" class="${f.v ? '' : 'on'}">Nessuno</button><button data-fvnew>+ Nuovo</button></div>`;
+  }
+  if (box._h !== h) {   // si ridisegna solo se cambia; la fila resta dov'era, la prima volta si vede il viaggio scelto
+    const old = box.querySelector('.vchips'), x = old && old.scrollLeft;
+    box._h = h; box.innerHTML = h;
+    const row = box.querySelector('.vchips'), on = row && row.querySelector('.on');
+    if (row) row.scrollLeft = old ? x : on.offsetLeft + on.offsetWidth > row.clientWidth ? on.offsetLeft - 16 : 0;
+  }
+  $('fvopen').hidden = !hasV() || !!h;
+}
+
+/* ---------- modulo del viaggio ---------- */
+// back = modulo della spesa da cui hai toccato "+ Nuovo": dopo si torna lì con il viaggio già scelto
+function openTrip(id, back) {
+  const v = tripOf(id), d = back && isDay(back.d.slice(0, 10)) ? back.d.slice(0, 10) : nowLocal().slice(0, 10);
+  S.form = v ? { k: 'v', id: v.id, n: v.n, da: v.da, al: v.al, x: v.x ? fIn.format(v.x) : '', nota: v.nota || '' }
+    : { k: 'v', id: '', n: '', da: d, al: d, x: '', nota: '', back: back || null };
+  showForm();
+  if (!v) $('fname').focus();
+}
+function tripForm() {
+  const f = S.form;
+  return `${formHead(f.id ? 'Modifica' : 'Nuovo viaggio')}
+    <div class="wrap">
+      <div class="flabel">Nome</div>
+      <input id="fname" class="field" data-f="n" autocomplete="off" maxlength="60" placeholder="es. Lisbona" value="${esc(f.n)}">
+      <div class="f2"><div><div class="flabel">Dal</div><input type="date" class="field" id="fda" data-f="da" value="${esc(f.da)}"></div>
+        <div><div class="flabel">Al</div><input type="date" class="field" id="fal" data-f="al" value="${esc(f.al)}"></div></div>
+      <div class="flabel">Altri costi in €</div>
+      <input class="field" data-f="x" inputmode="decimal" autocomplete="off" placeholder="facoltativi" value="${esc(f.x)}">
+      <div class="fnote">Solo quello che non è tra le spese dell'app, per esempio un viaggio di cui hai segnato il totale.</div>
+      <div class="flabel">Nota</div>
+      <input class="field" data-f="nota" autocomplete="off" maxlength="300" placeholder="facoltativa" value="${esc(f.nota)}">
+      <button class="btn wide" id="fsave">Salva</button>
+      ${f.id ? '<button class="btn del" id="fdel">Elimina viaggio</button>' : ''}
+    </div>`;
+}
+function saveTrip() {
+  const f = S.form, v = { id: f.id || newId('v'), n: f.n.trim(), da: f.da, al: f.al, x: parseNum(f.x) || 0, nota: f.nota.trim() };
+  act({ k: 'vsave', id: v.id, p: v });
+  toast('Viaggio salvato');
+  if (f.back) { S.form = Object.assign(f.back, { v: v.id, vt: true }); renderForm(); return; }
+  S.spTab = 'vg'; S.spV = v.id;
+  closeForm(); render();
+  if (!f.id) resetScroll();
+}
+function deleteTrip() {
+  const id = S.form.id, v = tripOf(id);
+  if (!v || !confirm('Eliminare il viaggio ' + v.n + '? Le spese restano, perdono solo l\'etichetta.')) return;
+  outbox.forEach(o => { if (o.k === 'save' && o.p.v === id) { o.p.v = ''; delete o.it.v; } });   // spese ancora in partenza
+  act({ k: 'vdel', id });
+  S.spTab = 'viaggi'; S.spV = null;
+  closeForm(); render(); resetScroll();
+  toast('Viaggio eliminato');
 }
 
 function setLastCur() {
@@ -1370,7 +1665,7 @@ let spT = 0;
 const held = g => !!g && Date.now() - g.at < 4000;
 function renderSp() {
   clearTimeout(spT);
-  if (S.view !== 'spese' && S.view !== 'start') return;
+  if (!isSp() && S.view !== 'start') return;
   if (openRow || held(sw) || held(msw)) { S.spDirty = true; redoSp(); return; }
   sw = msw = null;
   render();
@@ -1408,10 +1703,13 @@ async function loadSpese() {
 /* ---------- modifiche in partenza ----------
  * Salva, elimina e scarta si vedono subito; la richiesta al foglio parte dietro le quinte. Finché non è confermata
  * resta scritta nella memoria del telefono: se la rete manca o chiudi l'app, riparte da sola la volta dopo.
- * Ogni spesa ha già il suo ID, quindi rimandarla non crea doppioni. */
+ * Ogni spesa ha già il suo ID, quindi rimandarla non crea doppioni. Lo stesso vale per viaggi, debiti e crediti. */
 const OUT_KEY = 'finanze_out';
-const outbox = lsGet(OUT_KEY) || [];   // { k: 'save' | 'del' | 'scarta', id, p: dati, it: riga da mostrare }
-const OUT_FN = { save: 'saveSpesa', del: 'deleteSpesa', scarta: 'scartaPending' };
+const outbox = lsGet(OUT_KEY) || [];   // { k: tipo (vedi OUT_FN), id, p: dati, it: riga da mostrare (solo save) }
+const OUT_FN = { save: 'saveSpesa', del: 'deleteSpesa', scarta: 'scartaPending',
+                 vsave: 'saveViaggio', vdel: 'deleteViaggio', vset: 'etichettaViaggio',
+                 dsave: 'saveDebito', ddel: 'deleteDebito', dsalda: 'saldaDebiti' };
+const outArgs = o => o.k === 'vset' ? [o.p.id, o.p.add] : o.k === 'dsalda' ? [o.p.ids, o.p.s] : /save$/.test(o.k) ? [o.p] : [o.id];
 let outBusy = null, outT = 0;
 const outStore = () => lsSet(OUT_KEY, outbox.length ? outbox : null);
 
@@ -1419,8 +1717,25 @@ function putItem(items, it) {
   const i = items.findIndex(x => x.id === it.id);
   if (i >= 0) items[i] = it; else items.push(it);
 }
+// viaggi, debiti e crediti: applica una modifica ai dati d (quelli che vedi, o quelli appena letti dal foglio)
+function applyAct(d, o) {
+  const p = o.p;
+  if (o.k === 'vset') d.items.forEach(i => { if (p.add.includes(i.id)) i.v = p.id; });
+  if (o.k === 'vdel') d.items.forEach(i => { if (i.v === o.id) delete i.v; });
+  if (d.viaggi) {
+    if (o.k === 'vsave') putItem(d.viaggi, { ...p });
+    if (o.k === 'vdel') d.viaggi = d.viaggi.filter(v => v.id !== o.id);
+  }
+  if (d.debiti) {
+    if (o.k === 'dsave') putItem(d.debiti, { ...p });
+    if (o.k === 'ddel') d.debiti = d.debiti.filter(x => x.id !== o.id);
+    if (o.k === 'dsalda') d.debiti.forEach(x => { if (p.ids.includes(x.id)) x.s = p.s; });
+  }
+}
+function act(o) { applyAct(S.sp, o); enqueue(o); }
 function applyOut(d) {
   outbox.forEach(o => {
+    applyAct(d, o);
     if (o.k === 'save') putItem(d.items, o.it);
     if (o.k === 'del') d.items = d.items.filter(i => i.id !== o.id);
     const pid = o.k === 'scarta' ? o.id : o.p && o.p.pid;
@@ -1451,7 +1766,7 @@ async function flushOut() {
     let r = null;
     err = null;
     outBusy = o;
-    try { r = await callOpt(OUT_FN[o.k], [o.k === 'save' ? o.p : o.id], { keepalive: true }); } catch (e) { err = e; }
+    try { r = await callOpt(OUT_FN[o.k], outArgs(o), { keepalive: true }); } catch (e) { err = e; }
     outBusy = null;
     if (err && err.auth) return;            // accesso scaduto: ripartono dopo il login
     const gone = err && /non trovata/i.test(err.message);   // modificata qui, ma nel frattempo tolta dal foglio
@@ -1467,7 +1782,7 @@ async function flushOut() {
       toast('Quella spesa non c\'è più nel foglio: modifica non salvata.');
     } else if (o.k === 'save') {
       const later = outbox.some(x => x.id === o.id);
-      if (S.sp && !later && S.sp.items.some(i => i.id === r.id)) putItem(S.sp.items, r);
+      if (S.sp && !later && S.sp.items.some(i => i.id === r.id)) { putItem(S.sp.items, r); outbox.forEach(x => applyAct(S.sp, x)); }
       if (!later) toast(o.p.nuova ? 'Spesa salvata' : 'Spesa aggiornata');
     }
   }
@@ -1488,10 +1803,14 @@ function renderSpese() {
     loadSpese();
     return '<div class="state">Carico le spese…</div>';
   }
+  if (TRIP_TABS.includes(S.spTab)) {
+    if (hasV()) return S.spTab === 'viaggi' ? renderViaggi() : S.spTab === 'vg' ? renderViaggio() : renderTripAdd();
+    S.spTab = 'main';
+  }
   const k = S.spMonth, now = curMonthKey();
   // primo mese con spese (le righe senza una data valida non contano)
   const first = firstMonth();
-  const tab = S.spTab;                // 'main' movimenti · 'cat' per categoria · 'mov' movimenti di una categoria
+  const tab = S.spTab;                // 'main' movimenti · 'cat' per categoria · 'mov' movimenti di una categoria (viaggi: TRIP_TABS)
   const cat = tab === 'mov' ? S.spCat : null;
   const items = S.sp.items.filter(i => i.d.slice(0, 7) === k && (!cat || i.cat === cat)).reverse().sort((a, b) => b.d < a.d ? -1 : b.d > a.d ? 1 : 0);   // stesso minuto: prima l'ultima inserita
   const tot = items.reduce((t, i) => t + (i.e || 0), 0);
@@ -1512,9 +1831,11 @@ function renderSpese() {
     <div>
       <div class="lbl">${cat ? esc(cat) + ' a ' + mese : 'Speso a ' + mese}</div>
       <div class="big num">${eur2(tot)}</div>
-      <div class="sub num">${items.length} ${items.length === 1 ? 'spesa' : 'spese'}${ptot ? ` · <span class="nw">${keyLabel(pk).split(' ')[0].toLowerCase()}: ${eur(ptot)}</span>` : ''}</div>
+      <div class="sub num">${items.length} ${items.length === 1 ? 'spesa' : 'spese'}${ptot ? `${tab === 'main' && hasV() ? '<br>' : ' · '}<span class="nw">${keyLabel(pk).split(' ')[0].toLowerCase()}: ${eur(ptot)}</span>` : ''}</div>
     </div>
-    ${tab !== 'main' ? '' : `<div class="spr">${paceHtml(k)}<button class="movbtn" data-sptab="cat">Categorie${IC.right}</button></div>`}
+    ${tab !== 'main' ? '' : `<div class="spr">${paceHtml(k)}${hasV()
+      ? '<div class="movbtns"><button class="movbtn" data-sptab="cat">Categorie</button><button class="movbtn" data-sptab="viaggi">Viaggi</button></div>'
+      : `<button class="movbtn" data-sptab="cat">Categorie${IC.right}</button>`}</div>`}
   </div>`;
 
   if (tab === 'cat') return h + renderRiepilogo(items, tot) + '</div>';
@@ -1616,7 +1937,8 @@ function pieParts(list, tot) {
 }
 
 // pagina principale (e pagina di una categoria): spese del mese, raggruppate per giorno
-function renderMovimenti(items) {
+// viaggio = true nella pagina di un viaggio: i giorni sono di mesi diversi e il nome del viaggio accanto è superfluo
+function renderMovimenti(items, viaggio) {
   if (!items.length) return '<div class="state">Nessuna spesa in questo mese.<br>Tocca + per aggiungerne una.</div>';
   const days = [];
   items.forEach(i => { const d = i.d.slice(0, 10); if (!days.length || days[days.length - 1].d !== d) days.push({ d, list: [] }); days[days.length - 1].list.push(i); });
@@ -1624,10 +1946,11 @@ function renderMovimenti(items) {
   days.forEach(g => {
     const dt = new Date(+g.d.slice(0, 4), +g.d.slice(5, 7) - 1, +g.d.slice(8, 10));
     const dtot = g.list.reduce((t, i) => t + (i.e || 0), 0);
-    h += `<section class="card"><div class="cardhead"><span>${GIORNI[dt.getDay()]} ${dt.getDate()}</span><span class="muted num" style="font-weight:500">${eur2(dtot)}</span></div>`;
+    h += `<section class="card"><div class="cardhead"><span>${GIORNI[dt.getDay()]} ${viaggio ? dayLbl(g.d) : dt.getDate()}</span><span class="muted num" style="font-weight:500">${eur2(dtot)}</span></div>`;
+    const tag = i => { const v = viaggio ? null : tripOf(i.v); return v ? `<span class="vtag">${esc(v.n)}</span>` : ''; };
     h += g.list.map(i => `<div class="swipe"><button class="delact" data-del="${esc(i.id)}" aria-label="Elimina spesa"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span></button><button class="mv" data-edit="${esc(i.id)}">
         <span class="ic">${catIcon(i.cat)}</span>
-        <span class="mid"><div class="t1">${esc(i.cat)}</div><div class="t2">${i.d.slice(11, 16)}${i.n ? ' · ' + esc(i.n) : ''}${i.w ? ` · <span class="wait">${S.outErr ? 'da inviare' : 'in invio…'}</span>` : ''}</div></span>
+        <span class="mid"><div class="t1 wt"><span>${esc(i.cat)}</span>${tag(i)}</div><div class="t2">${i.d.slice(11, 16)}${i.n ? ' · ' + esc(i.n) : ''}${i.w ? ` · <span class="wait">${S.outErr ? 'da inviare' : 'in invio…'}</span>` : ''}</div></span>
         <span class="r num"><div class="t1">${money(i.a, i.c)}</div>${i.c !== 'EUR' && i.e !== null ? `<div class="t2">${eur2(i.e)}</div>` : ''}</span>
       </button></div>`).join('');
     h += '</section>';
@@ -1640,14 +1963,19 @@ function openForm(id, noFocus) {
   if (!S.sp) return;
   const it = id && S.sp.items.find(i => i.id === id);
   S.form = it
-    ? { id: it.id, a: fIn.format(it.a), c: it.c, cat: it.cat, d: it.d, n: it.n, orig: it }
-    : { id: '', a: '', c: S.lastCur, cat: (S.spTab === 'mov' && S.spCat) || '', d: nowLocal(), n: '' };
+    ? { id: it.id, a: fIn.format(it.a), c: it.c, cat: it.cat, d: it.d, n: it.n, v: tripOf(it.v) ? it.v : '', orig: it }
+    : { id: '', a: '', c: S.lastCur, cat: (S.spTab === 'mov' && S.spCat) || '', d: nowLocal(), n: '', v: '' };
+  // dalla pagina di un viaggio: la spesa nuova è già di quel viaggio
+  if (!it && S.view === 'spese' && S.spTab === 'vg' && tripOf(S.spV)) { S.form.v = S.spV; S.form.vt = true; }
+  showForm();
+  if (!it && !noFocus) $('famt').focus();
+}
+function showForm() {
+  $('form').hidden = false;   // prima di disegnarlo: la grandezza dell'importo dipende dallo spazio che c'è
   renderForm();
-  $('form').hidden = false;
   $('form').scrollTop = 0;
   document.body.classList.add('lock');
   updateFloat();
-  if (!it && !noFocus) $('famt').focus();
 }
 
 /* ---------- spesa arrivata da Comandi Rapidi (pagamento Apple Pay) ---------- */
@@ -1698,14 +2026,79 @@ function openPrefill() {
   renderForm();
 }
 
+/* ---------- spese fisse pronte da confermare ----------
+ * Quelle che tornano ogni mese (categorie Affitto e Spese fisse) compaiono da sole tra i pagamenti da confermare, dal
+ * giorno in cui di solito le segni, con l'ultimo importo salvato: si modificano, si salvano o si scartano come gli altri.
+ * Regola: c'era il mese scorso e almeno un'altra volta nei due mesi prima. L'affitto si riconosce dalla categoria, le
+ * altre dal nome in nota o, se la nota manca, dall'importo. Provata su mag–dic 2026: 29 giuste su 32.
+ * Non sono scritte nel foglio: si ricalcolano ogni volta dalle spese. */
+const near = (a, b) => Math.abs(a - b) <= 0.1 * Math.max(a, b);
+const isFix = i => FISSE.includes(i.cat);
+// stesso importo al centesimo; fuori dalle spese fisse un importo tondo non basta (potrebbe essere un biglietto del bus)
+const sameAmt = (x, i) => x.a === i.a && (isFix(i) || x.a % 1 !== 0);
+function sameFix(x, i) {   // i è della stessa serie di x?
+  if (x.cat === 'Affitto' || i.cat === 'Affitto') return x.cat === i.cat;
+  if (x.c !== i.c) return false;
+  const a = normTxt(x.n), b = normTxt(i.n);
+  if (a && b) return a === b;
+  return isFix(i) ? near(x.a, i.a) : !b && sameAmt(x, i);
+}
+// le spese fisse attese nel mese k, con l'ultimo importo e il giorno di solito
+function fixedOf(k) {
+  const m1 = keyAdd(k, -1), m3 = keyAdd(k, -3), m12 = keyAdd(k, -12), mon = i => i.d.slice(0, 7), out = [];
+  const past = S.sp.items.filter(i => isDay(i.d.slice(0, 10)) && mon(i) < k && mon(i) >= m12).sort((a, b) => a.d < b.d ? 1 : -1);
+  past.filter(i => mon(i) === m1 && isFix(i)).forEach(i => {
+    // senza nota: il nome si prende da una volta precedente
+    const like = i.n || i.cat === 'Affitto' ? null : past.find(p => p.n && p.c === i.c && p.cat !== 'Affitto' && (isFix(p) ? near(p.a, i.a) : sameAmt(i, p)));
+    const x = { a: i.a, c: i.c, cat: i.cat, n: i.n || (like ? like.n : ''), d: i.d };
+    if (out.some(o => sameFix(o, x))) return;
+    const prev = past.filter(p => mon(p) < m1 && mon(p) >= m3 && sameFix(x, p));
+    if (!prev.length) return;
+    const g = [i, ...prev.filter(isFix)].map(p => +p.d.slice(8, 10)).sort((a, b) => a - b);
+    out.push(Object.assign(x, { g: g[Math.floor((g.length - 1) / 2)] }));
+  });
+  return out;
+}
+// nel mese c'è già, anche con un nome un po' diverso o in un'altra categoria? all = tutte quelle attese
+function fixThere(x, i, all) {
+  if (x.cat === 'Affitto' || i.cat === 'Affitto') return x.cat === i.cat;
+  if (x.c !== i.c) return false;
+  const a = normTxt(x.n), b = normTxt(i.n);
+  if (a && b) return a.includes(b) || b.includes(a) || (sameAmt(x, i) && !all.some(y => y !== x && normTxt(y.n) === b));
+  return isFix(i) ? near(x.a, i.a) : sameAmt(x, i);
+}
+const FIX_KEY = 'finanze_fisse';   // già salvate o scartate, mese per mese: in quel mese non tornano più
+const fixDone = pid => lsSet(FIX_KEY, [...(lsGet(FIX_KEY) || []), pid].slice(-60));
+function fixedDue() {
+  if (!S.sp) return [];
+  const today = nowLocal().slice(0, 10), k = today.slice(0, 7), done = lsGet(FIX_KEY) || [], out = [];
+  // nei primi 10 giorni del mese anche quelle rimaste indietro da quello prima
+  (+today.slice(8) <= 10 ? [keyAdd(k, -1), k] : [k]).forEach(m => {
+    const all = fixedOf(m), has = S.sp.items.filter(i => i.d.slice(0, 7) === m);
+    all.forEach(x => {
+      const d = m + '-' + pad2(Math.min(x.g, daysIn(m)));
+      const p = 'f:' + (x.cat === 'Affitto' ? 'affitto' : normTxt(x.n) || x.a + x.c) + '|' + m;
+      if (d > today || done.includes(p) || has.some(i => fixThere(x, i, all))) return;
+      // è già arrivata dal comando rapido: si conferma quella
+      if ((S.sp.pending || []).some(q => fixThere(x, { a: q.a, c: q.c, cat: q.cat || FISSE[1], n: q.m }, all))) return;
+      out.push({ p, fx: true, a: x.a, c: x.c, cat: x.cat, m: x.n, d: d + x.d.slice(10) });
+    });
+  });
+  return out.sort((a, b) => a.d.slice(0, 10).localeCompare(b.d.slice(0, 10)) || (b.cat === 'Affitto') - (a.cat === 'Affitto'));   // dalla più vecchia, l'affitto per primo
+}
+
 /* ---------- pagamenti da confermare (arrivati dal comando rapido senza aprire l'app) ---------- */
-const pendList = () => (S.sp && S.sp.pending) || [];
+// quelli del comando rapido e le spese fisse del mese (fx). Le spese fisse non si aprono da sole all'avvio:
+// passano solo se hai toccato il pulsante "da confermare" (S.pendAll)
+const pendList = () => [...((S.sp && S.sp.pending) || []), ...fixedDue()];
+const pendOk = x => S.pendAll || !x.fx;
 function pendBtn() {
   const L = pendList();
   if (!L.length) return '';
-  const n = L.length, m = L.map(x => x.m).filter(Boolean).slice(0, 3).join(', ');
+  const n = L.length, m = L.map(x => x.m || (x.fx ? x.cat : '')).filter(Boolean).slice(0, 3).join(', ');
+  const t = L.every(x => x.fx) ? (n === 1 ? 'Spesa fissa da confermare' : n + ' spese fisse da confermare') : n === 1 ? 'Pagamento da confermare' : n + ' pagamenti da confermare';
   return `<button class="pendbtn" data-pending><span class="pi">${n}</span>
-    <span class="pt">${n === 1 ? 'Pagamento da confermare' : n + ' pagamenti da confermare'}${m ? `<small>${esc(m)}${n > 3 ? '…' : ''}</small>` : ''}</span>
+    <span class="pt">${t}${m ? `<small>${esc(m)}${n > 3 ? '…' : ''}</small>` : ''}</span>
     ${IC.right}</button>`;
 }
 
@@ -1727,14 +2120,15 @@ function openPending(force) {
   // né se nel frattempo hai già toccato lo schermo (resta il pulsante "da confermare")
   if (!force && (!S.spFresh || touched || inputBusy())) return;
   if (force === true) S.later.clear();
-  const p = pendList().find(x => force === 'next' ? !S.later.has(x.p) : force || !S.pendSeen.has(x.p));
+  S.pendAll = force === true || (force === 'next' && S.pendAll);
+  const p = pendList().find(x => pendOk(x) && (force === 'next' ? !S.later.has(x.p) : force || !S.pendSeen.has(x.p)));
   if (!p) return;
   markSeen(p.p);
   openForm('', true);
   const ok = p.cat && S.sp.cats.some(c => c.name === p.cat);
   Object.assign(S.form, {
     a: fIn.format(p.a), c: S.sp.valute.includes(p.c) ? p.c : S.form.c, d: Number(p.t) > 0 ? nowLocal(Number(p.t)) : p.d, n: p.m || '',
-    cat: ok ? p.cat : '', pid: p.p, hint: ok && p.m ? 'suggerita per «' + p.m + '»' : ''
+    cat: ok ? p.cat : '', pid: p.p, fx: !!p.fx, hint: p.fx ? 'spesa fissa di ogni mese' : ok && p.m ? 'suggerita per «' + p.m + '»' : ''
   });
   renderForm();
 }
@@ -1742,7 +2136,7 @@ function pendDone(pid) {
   if (S.sp && S.sp.pending) S.sp.pending = S.sp.pending.filter(x => x.p !== pid);
 }
 function nextPending() {
-  if (pendList().some(x => !S.later.has(x.p))) setTimeout(() => openPending('next'), 300);
+  if (pendList().some(x => pendOk(x) && !S.later.has(x.p))) setTimeout(() => openPending('next'), 300);
 }
 
 function discardPending() {
@@ -1750,8 +2144,13 @@ function discardPending() {
   if (!f || !f.pid) return;
   // al posto di Scarta c'era Annulla: si chiede conferma, così un tocco per abitudine non perde il pagamento
   const p = pendList().find(x => x.p === f.pid);
-  const what = p ? fIn.format(p.a) + ' ' + p.c + (p.m ? ' da ' + p.m : '') : 'questo pagamento';
-  if (!confirm('Scartare ' + what + '? Non verrà salvato tra le spese.')) return;
+  const what = p ? fIn.format(p.a) + ' ' + p.c + (f.fx ? ' di ' + (p.m || p.cat) : p.m ? ' da ' + p.m : '') : 'questo pagamento';
+  if (!confirm('Scartare ' + what + '? ' + (f.fx ? 'Questo mese non te la propongo più.' : 'Non verrà salvato tra le spese.'))) return;
+  if (f.fx) {
+    fixDone(f.pid); closeForm(); render(); toast('Spesa fissa scartata');
+    nextPending();
+    return;
+  }
   pendDone(f.pid);
   closeForm(); render();
   toast('Pagamento scartato');
@@ -1807,22 +2206,35 @@ function closeForm() {
   updateFloat();
 }
 
-function renderForm() {
-  const f = S.form, cats = S.sp.cats.slice();
-  if (f.cat && !cats.some(c => c.name === f.cat)) cats.push({ name: f.cat, icon: '•' });
-  $('form').innerHTML = `
-    <div class="shead"><button class="homepill${f.pid ? ' discard' : ''}" ${f.pid ? 'data-fdiscard' : 'data-fclose'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>${f.pid ? 'Scarta' : 'Annulla'}</button><b>${f.id ? 'Modifica' : f.pid ? 'Da confermare' : 'Nuova spesa'}</b><button class="savepill" id="fsave2">Salva</button></div>
-    <div class="wrap">
-      <div class="amtbox">
+// esce dal modulo; da "+ Nuovo viaggio" si torna alla spesa che stavi scrivendo
+function leaveForm() {
+  if (S.form && S.form.back) { S.form = S.form.back; renderForm(); } else closeForm();
+}
+
+// pezzi uguali in tutti i moduli: testata con Annulla e Salva, importo con la valuta
+const formHead = title => { const p = S.form.pid; return `<div class="shead"><button class="homepill${p ? ' discard' : ''}" ${p ? 'data-fdiscard' : 'data-fclose'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>${p ? 'Scarta' : 'Annulla'}</button><b>${title}</b><button class="savepill" id="fsave2">Salva</button></div>`; };
+const amtBox = (f, valute) => `<div class="amtbox">
         <div class="amtl"><input id="famt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(f.a)}">
           <div class="amteur muted num" id="feur"></div></div>
-        <div class="seg">${S.sp.valute.map(c => `<button data-fcur="${c}" class="${f.c === c ? 'on' : ''}">${c}</button>`).join('')}</div>
-      </div>
+        <div class="seg">${valute.map(c => `<button data-fcur="${esc(c)}" class="${f.c === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+      </div>`;
+
+function renderForm() {
+  const f = S.form;
+  // k = modulo diverso dalla spesa: 'v' viaggio, 'd' debito o credito, 's' saldo con una persona
+  if (f.k) { $('form').innerHTML = f.k === 'v' ? tripForm() : f.k === 'd' ? debForm() : saldaForm(); formLive(); return; }
+  const cats = S.sp.cats.slice();
+  if (f.cat && !cats.some(c => c.name === f.cat)) cats.push({ name: f.cat, icon: '•' });
+  $('form').innerHTML = `
+    ${formHead(f.id ? 'Modifica' : f.pid ? 'Da confermare' : 'Nuova spesa')}
+    <div class="wrap">
+      ${amtBox(f, S.sp.valute)}
       <div class="flabel">Categoria${f.hint ? ` <span class="fhint">· ${esc(f.hint)}</span>` : ''}</div>
       <div class="catgrid">${cats.map(c => `<button data-fcat="${esc(c.name)}" class="${f.cat === c.name ? 'on' : ''}"><span class="e">${c.icon}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+      <div id="fvia"></div>
       <div class="flabel">Data e ora</div>
       <input type="datetime-local" id="fdate" class="field" value="${esc(f.d)}">
-      <div class="flabel">Nota</div>
+      <div class="frow"><div class="flabel">Nota</div><button class="flink" id="fvopen" data-fvopen hidden>+ viaggio</button></div>
       <input id="fnote" class="field" autocomplete="off" placeholder="facoltativa" value="${esc(f.n)}">
       <button class="btn wide" id="fsave">Salva</button>
       ${f.id ? '<button class="btn del" id="fdel">Elimina spesa</button>' : ''}
@@ -1840,37 +2252,46 @@ function rateGuess(c) {
 
 function formValid() {
   const f = S.form, a = parseNum(f.a);
+  if (f.k === 'v') { const x = parseNum(f.x); return !!f.n.trim() && isDay(f.da) && isDay(f.al) && f.al >= f.da && (x === null || x >= 0); }
+  if (f.k) return a > 0 && S.sp.valute.includes(f.c) && isDay(f.d) && (f.k === 's' || !!f.p.trim());
   return a > 0 && !!f.cat && S.sp.valute.includes(f.c) && /^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.d);
 }
 
 function formLive() {
   if (!S.form) return;
-  const f = S.form, a = parseNum(f.a), r = rateGuess(f.c);
+  const f = S.form, on = (k, v) => document.querySelectorAll('[data-' + k + ']').forEach(b => b.classList.toggle('on', b.dataset[k] === String(v)));
+  ['fsave', 'fsave2'].forEach(id => { $(id).disabled = !formValid(); });
+  if (f.k === 'v') return;
+  const a = parseNum(f.a), r = rateGuess(f.c);
   $('feur').textContent = f.c !== 'EUR' && a > 0 && r ? '≈ ' + fEur2.format(a / r) : '';
   $('famt').style.color = isNaN(a) ? 'var(--neg)' : '';
   // importi lunghi: il carattere si riduce invece di tagliare le ultime cifre
   $('famt').style.fontSize = Math.max(17, Math.min(34, Math.floor($('famt').clientWidth / (Math.max(f.a.length, 4) * 0.6)))) + 'px';
-  ['fsave', 'fsave2'].forEach(id => { $(id).disabled = !formValid(); });
-  document.querySelectorAll('[data-fcur]').forEach(b => b.classList.toggle('on', b.dataset.fcur === f.c));
-  document.querySelectorAll('[data-fcat]').forEach(b => b.classList.toggle('on', b.dataset.fcat === f.cat));
+  on('fcur', f.c);
+  if (!f.k) { on('fcat', f.cat); autoTrip(f); tripLive(); }
+  if (f.k === 'd') { on('fdir', f.dir); document.querySelectorAll('[data-fwho]').forEach(b => b.classList.toggle('on', normTxt(b.dataset.fwho) === normTxt(f.p))); }
+  if (f.k === 's') saldaLive();
 }
 
 function saveForm() {
   const f = S.form;
   if (!f || !formValid()) return;
-  const p = { id: f.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nuova: !f.id,
+  if (f.k) { f.k === 'v' ? saveTrip() : f.k === 'd' ? saveDeb() : saveSalda(); return; }
+  const p = { id: f.id || newId('s'), nuova: !f.id,
     d: f.d.slice(0, 16), a: parseNum(f.a), c: f.c, cat: f.cat, n: f.n.trim() };
-  if (f.pid) p.pid = f.pid;
-  const o = f.orig;
-  if (o && o.d === p.d && o.a === p.a && o.c === p.c && o.cat === p.cat && o.n === p.n) { closeForm(); return; }
+  if (hasV()) p.v = f.v;            // con lo script di prima il campo non si manda
+  if (f.pid && !f.fx) p.pid = f.pid;
+  const o = f.orig, v = hasV() ? f.v : (o && o.v) || '';
+  if (o && o.d === p.d && o.a === p.a && o.c === p.c && o.cat === p.cat && o.n === p.n && (o.v || '') === v) { closeForm(); return; }
   // controvalore provvisorio, finché il foglio non risponde con quello vero (cambio BCE del giorno)
   const r = rateGuess(p.c);
   const e = o && o.a === p.a && o.c === p.c && o.d.slice(0, 10) === p.d.slice(0, 10) ? o.e : r ? Math.round(p.a / r * 100) / 100 : null;
   const it = { id: p.id, d: p.d, a: p.a, c: p.c, cat: p.cat, n: p.n, e, w: 1 };
+  if (v) it.v = v;
   putItem(S.sp.items, it);
   S.lastCur = p.c;
   S.spMonth = p.d.slice(0, 7);
-  if (f.pid) pendDone(f.pid);
+  if (f.fx) fixDone(f.pid); else if (f.pid) pendDone(f.pid);
   closeForm();
   enqueue({ k: 'save', id: p.id, p, it });
   render();
@@ -1879,12 +2300,181 @@ function saveForm() {
 
 function deleteForm() {
   const f = S.form;
+  if (f && f.k) { f.k === 'v' ? deleteTrip() : deleteDeb(); return; }
   if (!f || !f.id || !confirm('Eliminare questa spesa?')) return;
   S.sp.items = S.sp.items.filter(i => i.id !== f.id);
   closeForm();
   enqueue({ k: 'del', id: f.id });
   render();
   toast('Spesa eliminata');
+}
+
+/* =====================================================================
+ *  DEBITI E CREDITI
+ *  S.sp.debiti = [{ id, d: giorno, p: persona, a: importo (+ mi deve, − devo io), c: valuta, m: motivo, s: saldato il }]
+ *  Elenco a parte: non tocca né le spese né il patrimonio. Con lo script di prima il campo non arriva e resta nascosto.
+ * ===================================================================== */
+const hasD = () => !!(S.sp && S.sp.debiti);
+const cents = n => Math.round(n * 100) / 100;
+// in € con gli ultimi cambi conosciuti: serve solo per i totali
+const toEur = (a, c) => { const r = c === 'EUR' ? 1 : (S.sp.cambi && S.sp.cambi[c]) || rateGuess(c); return r ? a / r : 0; };
+
+// voci aperte per persona: b = saldo per valuta (+ ti deve, − gli devi), e = saldo in €
+function debPeople() {
+  const by = new Map();
+  S.sp.debiti.filter(x => !x.s).forEach(x => {
+    const k = normTxt(x.p);
+    if (!by.has(k)) by.set(k, { k, p: x.p, L: [], b: {} });
+    const g = by.get(k);
+    g.L.push(x); g.b[x.c] = cents((g.b[x.c] || 0) + x.a);
+  });
+  return [...by.values()].map(g => {
+    g.L.reverse().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+    g.e = Object.keys(g.b).reduce((t, c) => t + toEur(g.b[c], c), 0);
+    return g;
+  }).sort((a, b) => Math.abs(b.e) - Math.abs(a.e));
+}
+function debSum() {
+  const P = debPeople(), up = P.filter(g => g.e > 0.005), dn = P.filter(g => g.e < -0.005), sum = L => L.reduce((t, g) => t + Math.abs(g.e), 0);
+  const ap = L => !S.hidden && L.some(g => Object.keys(g.b).some(c => c !== 'EUR' && g.b[c])) ? '≈ ' : '';   // c'è un cambio di mezzo
+  return { P, up: up.length, dn: dn.length, cr: sum(up), db: sum(dn), crA: ap(up), dbA: ap(dn) };
+}
+const debAmt = (a, c) => `<span class="${cls(a)}">${signed(a, n => money(n, c))}</span>`;
+
+// terzo pulsante della pagina iniziale
+function debBtn() {
+  if (!hasD()) return '';
+  const s = debSum(), pers = n => n + (n === 1 ? ' persona' : ' persone');
+  const who = s.up && s.dn ? `${s.up} ti ${s.up === 1 ? 'deve' : 'devono'}, devi a ${s.dn}`
+    : s.up ? pers(s.up) + (s.up === 1 ? ' ti deve' : ' ti devono') : s.dn ? 'devi a ' + pers(s.dn) : 'niente in sospeso';
+  return `<button class="go" data-go="debiti">
+      <span class="goic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h15"/><path d="M17 12l4 4-4 4"/><path d="M21 16H6"/></svg></span>
+      <span class="gol"><span class="gon">Debiti e crediti</span><span class="gov num">${signed(s.cr - s.db, eur)}</span><span class="gos num">${who}</span></span>${IC.right}
+    </button>`;
+}
+
+function renderDebiti() {
+  let h = topbar('Debiti e crediti');
+  if (!S.sp) {
+    if (S.spErr) return h + '<div class="state err">Errore: ' + esc(S.spErr) + '<br><br><button class="btn" id="spretry">Riprova</button></div>';
+    loadSpese();
+    return h + '<div class="state">Carico…</div>';
+  }
+  h += noteHtml();
+  if (!hasD()) return h + '<div class="state">Questa pagina non è disponibile: riprova tra poco.</div>';
+  const s = debSum(), old = S.sp.debiti.filter(x => x.s);
+  h += `<div class="dtot"><section class="card"><div class="l">Ti devono</div><div class="v num ${s.cr ? 'pos' : 'muted'}">${s.crA}${eur(s.cr)}</div></section>
+    <section class="card"><div class="l">Devi</div><div class="v num ${s.db ? 'neg' : 'muted'}">${s.dbA}${eur(s.db)}</div></section></div>`;
+  if (!s.P.length) h += '<div class="state">Niente in sospeso.<br>Tocca + per aggiungere una voce.</div>';
+  s.P.forEach(g => {
+    const on = S.dbOpen === g.k, cs = Object.keys(g.b).filter(c => g.b[c]);
+    const sub = g.L.map(x => x.m).filter(Boolean).slice(0, 3).join(', ');
+    h += `<section class="card"><button class="dhead" data-dp="${esc(g.k)}" aria-expanded="${on}">
+        <span class="l"><span class="nm">${esc(g.p)}</span><small>${g.L.length > 1 ? g.L.length + ' voci' + (sub ? ': ' : '') : sub ? '' : dayLbl(g.L[0].d)}${esc(sub)}</small></span>
+        <span class="r num">${cs.length ? cs.map(c => debAmt(g.b[c], c)).join('<br>') : '<span class="muted">in pari</span>'}</span></button>`;
+    if (on) h += g.L.map(x => `<button class="drow" data-de="${esc(x.id)}"><span class="l">${dayLbl(x.d)}${x.m ? ', ' + esc(x.m) : ''}</span><span class="num">${debAmt(x.a, x.c)}</span></button>`).join('')
+      + `<div class="dact"><button class="movbtn" data-dsal="${esc(g.k)}">Saldato</button><button class="movbtn" data-dnew="${esc(g.k)}">+ Voce</button></div>`;
+    h += '</section>';
+  });
+  if (old.length && !S.dbOld) h += `<button class="dashbtn" data-dold>Mostra i saldati (${old.length})</button>`;
+  if (old.length && S.dbOld) {
+    old.sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : a.d < b.d ? 1 : -1);
+    h += `<section class="card"><div class="cardhead"><span>Saldati</span><button class="link" data-dold>Nascondi</button></div>${old.map(x =>
+      `<button class="drow" data-de="${esc(x.id)}"><span class="l"><span>${esc(x.p)}${x.m ? ', ' + esc(x.m) : ''}</span><small>saldato il ${dayLbl(x.s)}</small></span><span class="num muted">${signed(x.a, n => money(n, x.c))}</span></button>`).join('')}</section>`;
+  }
+  return h;
+}
+
+/* ---------- moduli: voce nuova o da modificare, saldo con una persona ---------- */
+function openDeb(id, k) {
+  const x = id && S.sp.debiti.find(d => d.id === id), g = k && debPeople().find(p => p.k === k);
+  if (id && !x) return;
+  S.form = x ? { k: 'd', id: x.id, dir: x.a < 0 ? -1 : 1, a: fIn.format(Math.abs(x.a)), c: x.c, p: x.p, m: x.m, d: x.d, s: x.s }
+    : { k: 'd', id: '', dir: g && g.e < 0 ? -1 : 1, a: '', c: g ? g.L[0].c : S.lastCur, p: g ? g.p : '', m: '', d: nowLocal().slice(0, 10), s: '' };
+  showForm();
+  if (!x) $('famt').focus();
+}
+function debForm() {
+  const f = S.form, seen = new Set(), names = [];
+  // nomi già usati: prima quelli con qualcosa in sospeso, poi gli ultimi saldati
+  [...debPeople().map(g => g.p), ...S.sp.debiti.slice().sort((a, b) => a.d < b.d ? 1 : -1).map(x => x.p)].forEach(p => { const k = normTxt(p); if (!seen.has(k)) { seen.add(k); names.push(p); } });
+  return `${formHead(f.id ? 'Modifica' : 'Nuova voce')}
+    <div class="wrap">
+      <div class="seg wide"><button data-fdir="1">Mi deve</button><button data-fdir="-1">Devo io</button></div>
+      ${amtBox(f, S.sp.valute)}
+      <div class="flabel">Persona</div>
+      <input id="fwho" class="field" data-f="p" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="nome" value="${esc(f.p)}">
+      ${names.length ? `<div class="vchips names">${names.slice(0, 12).map(n => `<button data-fwho="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+      <div class="flabel">Motivo</div>
+      <input class="field" data-f="m" autocomplete="off" maxlength="200" placeholder="facoltativo" value="${esc(f.m)}">
+      <div class="flabel">Data</div>
+      <input type="date" class="field" data-f="d" value="${esc(f.d)}">
+      <button class="btn wide" id="fsave">Salva</button>
+      ${f.s ? `<button class="btn later" data-freopen>Riapri: non è saldata</button>` : ''}
+      ${f.id ? '<button class="btn del" id="fdel">Elimina voce</button>' : ''}
+    </div>`;
+}
+function saveDeb() {
+  const f = S.form, x = { id: f.id || newId('d'), d: f.d, p: f.p.trim(), a: f.dir * parseNum(f.a), c: f.c, m: f.m.trim(), s: f.s || '' };
+  if (!x.s) S.dbOpen = normTxt(x.p);
+  act({ k: 'dsave', id: x.id, p: x });
+  closeForm(); render();
+  toast(f.id ? 'Voce aggiornata' : 'Voce aggiunta');
+}
+function deleteDeb() {
+  const f = S.form;
+  if (!confirm('Eliminare questa voce?')) return;
+  act({ k: 'ddel', id: f.id });
+  closeForm(); render();
+  toast('Voce eliminata');
+}
+function reopenDeb() {
+  const f = S.form;
+  act({ k: 'dsalda', id: newId('e'), p: { ids: [f.id], s: '' } });
+  S.dbOpen = normTxt(f.p);
+  closeForm(); render();
+  toast('Voce riaperta');
+}
+
+// "Saldato": con l'importo intero le voci passano tra i saldati, con uno diverso si aggiunge una voce che scala il saldo
+function openSalda(k) {
+  const g = debPeople().find(p => p.k === k);
+  if (!g) return;
+  const cs = Object.keys(g.b).filter(c => g.b[c]), d = nowLocal().slice(0, 10);
+  if (!cs.length) { act({ k: 'dsalda', id: newId('e'), p: { ids: g.L.map(x => x.id), s: d } }); render(); return; }   // già in pari
+  S.form = { k: 's', g, cs, c: cs[0], a: fIn.format(Math.abs(g.b[cs[0]])), d };
+  showForm();
+}
+function saldaForm() {
+  const f = S.form;
+  return `${formHead('Saldato')}
+    <div class="wrap">
+      <div class="flabel" id="fsl"></div>
+      ${amtBox(f, f.cs)}
+      <div class="fnote" id="fres"></div>
+      <div class="flabel">Data</div>
+      <input type="date" class="field" data-f="d" value="${esc(f.d)}">
+      <button class="btn wide" id="fsave">Salva</button>
+    </div>`;
+}
+function saldaLive() {
+  const f = S.form, g = f.g, b = g.b[f.c], a = parseNum(f.a), left = cents(Math.abs(b) - (a || 0)), n = g.L.filter(x => x.c === f.c).length;
+  $('fsl').textContent = b > 0 ? g.p + ' ti ha dato' : 'Hai dato a ' + g.p;
+  $('fres').textContent = !(a > 0) ? '' : !left ? (n === 1 ? 'Saldo intero: la voce passa' : 'Saldo intero: le ' + n + ' voci passano') + ' tra i saldati.'
+    : left > 0 ? 'Restano ' + fIn.format(left) + ' ' + f.c + '.'
+    : fIn.format(-left) + ' ' + f.c + ' in più: ' + (b > 0 ? 'risulterà che glieli devi.' : 'risulterà che te li deve.');
+}
+function saveSalda() {
+  const f = S.form, g = f.g, b = g.b[f.c], a = parseNum(f.a);
+  if (a === Math.abs(b)) {
+    act({ k: 'dsalda', id: newId('e'), p: { ids: g.L.filter(x => x.c === f.c).map(x => x.id), s: f.d } });
+    toast('Saldato con ' + g.p);
+  } else {
+    const x = { id: newId('d'), d: f.d, p: g.p, a: b > 0 ? -a : a, c: f.c, m: b > 0 ? 'restituiti' : 'dati', s: '' };
+    act({ k: 'dsave', id: x.id, p: x });
+    toast('Saldo aggiornato');
+  }
+  closeForm(); render();
 }
 
 /* ---------- scorri a sinistra per eliminare ---------- */
@@ -1978,7 +2568,9 @@ document.addEventListener('click', e => {
   } else if (t.dataset.go) {
     if (S.view === 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return;
     if (S.view === 'input') dropEdits();
-    S.view = t.dataset.go; S.spTab = 'main'; S.spCat = null; S.anim = 'fade-in'; render(); resetScroll();
+    S.view = t.dataset.go; S.spTab = 'main'; S.spCat = null; S.anim = 'fade-in';
+    if (S.view === 'debiti') { const P = hasD() ? debPeople() : []; S.dbOpen = P.length === 1 ? P[0].k : null; S.dbOld = false; }
+    render(); resetScroll();
   } else if (t.dataset.view) {
     if (S.view === 'input' && t.dataset.view !== 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return;
     if (S.view === 'input' && t.dataset.view !== 'input') dropEdits();
@@ -2012,17 +2604,60 @@ document.addEventListener('click', e => {
   } else if (t.dataset.edit) {
     openForm(t.dataset.edit);
   } else if (t.id === 'fab') {
-    openForm('');
+    if (!S.sp) return;
+    if (S.view === 'debiti') openDeb(); else if (S.spTab === 'viaggi') openTrip(); else openForm('');
+  /* viaggi */
+  } else if (t.dataset.trip) {
+    S.spTab = 'vg'; S.spV = t.dataset.trip; S.anim = 'fade-in'; render(); resetScroll();
+  } else if (t.dataset.tripedit !== undefined) {
+    openTrip(S.spV);
+  } else if (t.dataset.tripadd !== undefined) {
+    openTripAdd();
+  } else if (t.dataset.vmore !== undefined) {
+    S.vmore = true; render();
+  } else if (t.dataset.pick) {
+    const on = !S.vsel.has(t.dataset.pick);
+    if (on) S.vsel.add(t.dataset.pick); else S.vsel.delete(t.dataset.pick);
+    t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); pickLive();
+  } else if (t.id === 'pkok') {
+    addPicked();
+  } else if (t.dataset.fv !== undefined) {
+    S.form.v = t.dataset.fv; S.form.vt = true; formLive();
+  } else if (t.dataset.fvnew !== undefined) {
+    openTrip('', S.form);
+  } else if (t.dataset.fvopen !== undefined) {
+    S.form.vo = true; formLive();
+  /* debiti e crediti */
+  } else if (t.dataset.dp) {
+    S.dbOpen = S.dbOpen === t.dataset.dp ? null : t.dataset.dp; render();
+  } else if (t.dataset.de) {
+    openDeb(t.dataset.de);
+  } else if (t.dataset.dnew) {
+    openDeb('', t.dataset.dnew);
+  } else if (t.dataset.dsal) {
+    openSalda(t.dataset.dsal);
+  } else if (t.dataset.dold !== undefined) {
+    S.dbOld = !S.dbOld; render();
+  } else if (t.dataset.fdir) {
+    S.form.dir = Number(t.dataset.fdir); formLive();
+  } else if (t.dataset.fwho) {
+    S.form.p = $('fwho').value = t.dataset.fwho; formLive();
+  } else if (t.dataset.freopen !== undefined) {
+    reopenDeb();
+  /* modulo */
   } else if (t.id === 'spretry') {
     S.spErr = null; render();
   } else if (t.id === 'dataretry') {
     S.dataErr = null; load();
   } else if (t.dataset.fcur) {
-    S.form.c = t.dataset.fcur; formLive();
+    const f = S.form;
+    // saldo con una persona in più valute: cambiando valuta si propone il saldo di quella
+    if (f.k === 's' && f.c !== t.dataset.fcur) f.a = $('famt').value = fIn.format(Math.abs(f.g.b[t.dataset.fcur]));
+    f.c = t.dataset.fcur; formLive();
   } else if (t.dataset.fcat) {
     S.form.cat = t.dataset.fcat; S.form.hint = ''; const fh = document.querySelector('.fhint'); if (fh) fh.remove(); formLive();
   } else if (t.dataset.fclose !== undefined) {
-    closeForm();
+    leaveForm();
   } else if (t.dataset.fdiscard !== undefined) {
     discardPending();
   } else if (t.dataset.flater !== undefined) {
@@ -2039,15 +2674,24 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.dataset.in) { S.edits[e.target.dataset.in] = e.target.value; S.typed[e.target.dataset.in] = true; live(); return; }
   if (!S.form) return;
-  if (e.target.id === 'famt') S.form.a = e.target.value;
+  if (e.target.dataset.f) formField(e.target);
+  else if (e.target.id === 'famt') S.form.a = e.target.value;
   else if (e.target.id === 'fdate') S.form.d = e.target.value;
   else if (e.target.id === 'fnote') S.form.n = e.target.value;
   else return;
   formLive();
 });
 
+// campi dei moduli viaggio e debiti: data-f = nome del campo in S.form
+function formField(el) {
+  const f = S.form;
+  f[el.dataset.f] = el.value;
+  if (el.id === 'fda' && isDay(f.da) && f.al < f.da) f.al = $('fal').value = f.da;   // l'ultimo giorno non può venire prima del primo
+}
+
 document.addEventListener('change', e => {
   if (e.target.id === 'fdate' && S.form) { S.form.d = e.target.value; formLive(); return; }
+  if (e.target.dataset.f && S.form) { formField(e.target); formLive(); return; }
   if (e.target.id === 'hyear') { load(e.target.value); return; }
   if (e.target.id === 'year') {
     if (hasUserEdits() && !confirm('Hai modifiche non salvate. Cambiare anno comunque?')) { e.target.value = S.data.year; return; }
@@ -2057,7 +2701,7 @@ document.addEventListener('change', e => {
 
 // "Invio" sulla tastiera passa al campo successivo
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && S.form && (e.target.id === 'famt' || e.target.id === 'fnote')) {
+  if (e.key === 'Enter' && S.form && e.target.tagName === 'INPUT') {
     e.preventDefault(); e.target.blur(); return;
   }
   if (e.key !== 'Enter' || !e.target.dataset.in) return;
@@ -2099,16 +2743,18 @@ $('scroller').addEventListener('scroll', () => {
 }, { passive: true });
 
 /* ---------- indietro come in un'app ---------- */
-// schermata precedente: modulo → lista, categoria → Categorie → Spese, sezione → Home. Dalla Home non si va da nessuna parte.
+// schermata precedente: modulo → lista, categoria → Categorie → Spese, viaggio → Viaggi → Spese, sezione → Home.
+// Dalla Home non si va da nessuna parte.
+const INNER = ['home', 'history', 'input', 'spese', 'debiti'], TAB_UP = { mov: 'cat', vg: 'viaggi', vadd: 'vg' };
 function canBack() {
-  return !!S.form || ['home', 'history', 'input', 'spese'].includes(S.view);
+  return !!S.form || INNER.includes(S.view);
 }
 function goBack() {
-  if (S.form) { closeForm(); return true; }
+  if (S.form) { leaveForm(); return true; }
   if (S.view === 'spese' && S.spTab !== 'main') {
-    S.spTab = S.spTab === 'mov' ? 'cat' : 'main'; S.spCat = null; render(); resetScroll(); return true;
+    S.spTab = TAB_UP[S.spTab] || 'main'; S.spCat = null; render(); resetScroll(); return true;
   }
-  if (['home', 'history', 'input', 'spese'].includes(S.view)) {
+  if (INNER.includes(S.view)) {
     if (S.view === 'input' && hasUserEdits() && !confirm('Hai modifiche non salvate. Uscire comunque?')) return false;
     if (S.view === 'input') dropEdits();
     S.view = 'start'; S.spTab = 'main'; S.spCat = null; render(); resetScroll(); return true;
@@ -2181,7 +2827,7 @@ document.addEventListener('touchcancel', edgeEnd);
 let msw = null;
 document.addEventListener('touchstart', e => {
   msw = null;
-  if (S.view !== 'spese' || S.form || !S.sp || openRow || e.touches.length !== 1) return;
+  if (S.view !== 'spese' || TRIP_TABS.includes(S.spTab) || S.form || !S.sp || openRow || e.touches.length !== 1) return;
   const t = e.touches[0];
   if (STANDALONE && t.clientX <= 28) return;
   if (e.target.closest('.swipe, .sheet, input, select, textarea')) return;
@@ -2264,7 +2910,7 @@ window.addEventListener('resize', () => setTimeout(fixViewport, 100));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fixViewport, 200); });
 
 /* ---------- avvio ---------- */
-// ?v=spese / ?v=patrimonio aprono direttamente la sezione;
+// ?v=spese / ?v=patrimonio / ?v=debiti aprono direttamente la sezione;
 // ?a=importo&m=esercente(&c=valuta) arriva da Comandi Rapidi dopo un pagamento
 function applyParams(p) {
   const v = p.get('v'), a = p.get('a'), m = p.get('m');
@@ -2278,7 +2924,7 @@ function applyParams(p) {
     S.prefill = { a: a || '', m: m || '', c: p.get('c') || '' };
     S.view = 'spese';
   } else {
-    S.view = v === 'spese' ? 'spese' : v === 'patrimonio' ? 'home' : 'start';
+    S.view = v === 'spese' || v === 'debiti' ? v : v === 'patrimonio' ? 'home' : 'start';
   }
   render();
 }
