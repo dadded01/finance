@@ -862,7 +862,8 @@ const eyeBtn = () => `<button class="eye" data-eye aria-label="${S.hidden ? 'Mos
   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>`;
 const topbar = title => `<div class="trow"><button class="homepill" data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>${eyeBtn()}</div><div class="bigt">${title}</div>`;
 // pagine interne delle spese: stesso stile, ma il pulsante torna alla pagina Spese
-const subbar = (title, back = 'main', backLbl = 'Spese') => `<div class="trow"><button class="homepill back" data-sptab="${back}">${IC.left}${backLbl}</button>${eyeBtn()}</div><div class="bigt">${title}</div>`;
+const NO_EYE = ['scur', 'scadd', 'sbank', 'sinfo'];   // pagine delle Impostazioni senza importi: l'occhio non serve
+const subbar = (title, back = 'main', backLbl = 'Spese') => `<div class="trow"><button class="homepill back" data-sptab="${back}">${IC.left}${backLbl}</button>${NO_EYE.includes(S.spTab) ? '' : eyeBtn()}</div><div class="bigt">${title}</div>`;
 
 function render() {
   paint();
