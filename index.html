@@ -860,10 +860,10 @@ const isSp = () => ['spese', 'debiti', 'set'].includes(S.view);   // pagine con 
 const eyeBtn = () => `<button class="eye" data-eye aria-label="${S.hidden ? 'Mostra gli importi' : 'Nascondi gli importi'}">${S.hidden
   ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>'
   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>`;
-const topbar = title => `<div class="trow"><button class="homepill" data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>${eyeBtn()}</div><div class="bigt">${title}</div>`;
+const topEye = () => S.view === 'set' ? '' : eyeBtn();   // nelle Impostazioni niente occhio: gli importi seguono quello delle altre pagine
+const topbar = title => `<div class="trow"><button class="homepill" data-go="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>${topEye()}</div><div class="bigt">${title}</div>`;
 // pagine interne delle spese: stesso stile, ma il pulsante torna alla pagina Spese
-const NO_EYE = ['scur', 'scadd', 'sbank', 'sinfo'];   // pagine delle Impostazioni senza importi: l'occhio non serve
-const subbar = (title, back = 'main', backLbl = 'Spese') => `<div class="trow"><button class="homepill back" data-sptab="${back}">${IC.left}${backLbl}</button>${NO_EYE.includes(S.spTab) ? '' : eyeBtn()}</div><div class="bigt">${title}</div>`;
+const subbar = (title, back = 'main', backLbl = 'Spese') => `<div class="trow"><button class="homepill back" data-sptab="${back}">${IC.left}${backLbl}</button>${topEye()}</div><div class="bigt">${title}</div>`;
 
 function render() {
   paint();
